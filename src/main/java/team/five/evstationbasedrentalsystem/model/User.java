@@ -27,8 +27,4 @@ public class User {
     
     @Column(name = "status")
     private String status;
-    
-    @ManyToOne
-    @JoinColumn(name = "role_id")
-    private Role role;
 }

@@ -6,7 +6,6 @@ import org.springframework.stereotype.Service;
 import team.five.evstationbasedrentalsystem.dto.LoginRequest;
 import team.five.evstationbasedrentalsystem.dto.LoginResponse;
 import team.five.evstationbasedrentalsystem.dto.UserDTO;
-import team.five.evstationbasedrentalsystem.exception.ForbiddenException;
 import team.five.evstationbasedrentalsystem.exception.UnauthorizedException;
 import team.five.evstationbasedrentalsystem.model.User;
 import team.five.evstationbasedrentalsystem.repository.UserRepository;
@@ -17,10 +16,6 @@ import java.util.Optional;
 @Service
 public class AuthenticationService {
 
-    private static final String ROLE_RENTER = "RENTER";
-    private static final String STATUS_ACTIVE = "ACTIVE";
-    private static final String STATUS_VERIFIED = "VERIFIED";
-
     @Autowired
     private UserRepository userRepository;
 
@@ -30,7 +25,7 @@ public class AuthenticationService {
     @Autowired
     private BCryptPasswordEncoder passwordEncoder;
 
-    public LoginResponse authenticateRenter(LoginRequest loginRequest) {
+    public LoginResponse authenticate(LoginRequest loginRequest) {
         // Find user by email
         Optional<User> userOptional = userRepository.findByEmail(loginRequest.getEmail());
         
@@ -39,16 +34,6 @@ public class AuthenticationService {
         }
         
         User user = userOptional.get();
-        
-        // Check if the user has RENTER role
-        if (!ROLE_RENTER.equals(user.getRole().getRoleName())) {
-            throw new ForbiddenException("Access denied");
-        }
-        
-        // Check if user status is ACTIVE or VERIFIED
-        if (!STATUS_ACTIVE.equals(user.getStatus()) && !STATUS_VERIFIED.equals(user.getStatus())) {
-            throw new ForbiddenException("Access denied");
-        }
         
         // Verify password
         if (!passwordEncoder.matches(loginRequest.getPassword(), user.getPasswordHash())) {
@@ -62,7 +47,6 @@ public class AuthenticationService {
         UserDTO userDTO = UserDTO.builder()
                 .email(user.getEmail())
                 .phone(user.getPhone())
-                .role(user.getRole().getRoleName())
                 .status(user.getStatus())
                 .build();
         
