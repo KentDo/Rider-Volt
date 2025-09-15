@@ -21,15 +21,15 @@ public class LoginController {
     private LoginService loginService;
     
     @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest loginRequest) {
-        String token = loginService.authenticate(loginRequest.getEmail(), loginRequest.getPassword());
-        
-        if (token != null) {
-            LoginResponse response = new LoginResponse("Login successful", token);
-            return ResponseEntity.ok(response);
-        } else {
-            LoginResponse response = new LoginResponse("Invalid email or password", null);
-            return ResponseEntity.status(401).body(response);
-        }
+public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest loginRequest) {
+    String token = loginService.authenticate(loginRequest.getEmail(), loginRequest.getPassword());
+
+    if (token == null) {
+        return ResponseEntity.status(401)
+                .body(new LoginResponse("Invalid email or password", null));
     }
+
+    return ResponseEntity.ok(new LoginResponse("Login successful", token));
+}
+
 }
