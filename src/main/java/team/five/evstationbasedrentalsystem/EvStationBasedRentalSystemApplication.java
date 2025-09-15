@@ -12,8 +12,5 @@ public class EvStationBasedRentalSystemApplication {
         SpringApplication.run(EvStationBasedRentalSystemApplication.class, args);
     }
 
-    @Bean
-    public BCryptPasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
-    }
+
 }

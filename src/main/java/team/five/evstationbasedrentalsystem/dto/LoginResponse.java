@@ -1,15 +1,32 @@
 package team.five.evstationbasedrentalsystem.dto;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
-@Data
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
 public class LoginResponse {
+    private String message;
     private String token;
-    private UserDTO user;
+    
+    // Default constructor
+    public LoginResponse() {}
+    
+    // Constructor with parameters
+    public LoginResponse(String message, String token) {
+        this.message = message;
+        this.token = token;
+    }
+    
+    // Getters and Setters
+    public String getMessage() {
+        return message;
+    }
+    
+    public void setMessage(String message) {
+        this.message = message;
+    }
+    
+    public String getToken() {
+        return token;
+    }
+    
+    public void setToken(String token) {
+        this.token = token;
+    }
 }
