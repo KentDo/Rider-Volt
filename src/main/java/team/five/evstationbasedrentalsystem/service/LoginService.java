@@ -49,7 +49,8 @@ public class LoginService {
 
     User user = userOptional.get();
 
-    if (!passwordEncoder.matches(password, user.getPasswordHash())) {
+
+        if (!passwordEncoder.matches(password, user.getPasswordHash())) {
         throw new BadCredentialsException("Invalid email or password");
     }
 
