@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 import javax.crypto.SecretKey;
 import java.util.Date;
 
-@Component   // 🔑 BẮT BUỘC để Spring quản lý bean
+@Component   // BẮT BUỘC để Spring quản lý bean
 public class JwtUtil {
 
     @Value("${app.jwt.secret:defaultsecretdefaultsecretdefaultse}")
@@ -42,6 +42,15 @@ public class JwtUtil {
                 .getSubject();
     }
 
+    public Date getExpirationFromToken(String token) {
+        return Jwts.parserBuilder()
+                .setSigningKey(getSigningKey())
+                .build()
+                .parseClaimsJws(token)
+                .getBody()
+                .getExpiration();
+    }
+
     public boolean validateToken(String token, String email) {
         try {
             return email.equals(getEmailFromToken(token)) && !isExpired(token);
@@ -51,12 +60,7 @@ public class JwtUtil {
     }
 
     private boolean isExpired(String token) {
-        Date exp = Jwts.parserBuilder()
-                .setSigningKey(getSigningKey())
-                .build()
-                .parseClaimsJws(token)
-                .getBody()
-                .getExpiration();
+        Date exp = getExpirationFromToken(token);
         return exp.before(new Date());
     }
 }
