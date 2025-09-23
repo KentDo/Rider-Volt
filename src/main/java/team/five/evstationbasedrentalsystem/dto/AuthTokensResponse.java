@@ -8,4 +8,5 @@ public class AuthTokensResponse {
     private String message;
     private String accessToken;
     private String refreshToken;
+    private String userName;
 }

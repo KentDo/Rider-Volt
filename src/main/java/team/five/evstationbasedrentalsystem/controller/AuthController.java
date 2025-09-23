@@ -31,7 +31,7 @@ public class AuthController {
     public ResponseEntity<AuthTokensResponse> login(@RequestBody LoginRequest req) {
         var pair = loginService.authenticate(req.getEmail(), req.getPassword());
         return ResponseEntity.ok(new AuthTokensResponse(
-                "Login successful", pair.accessToken(), pair.refreshToken()
+                "Login successful", pair.accessToken(), pair.refreshToken(), pair.user().getFullName()
         ));
     }
 
@@ -44,9 +44,10 @@ public class AuthController {
         refreshTokenService.revoke(rt.getToken());
         String newAccess = jwtUtil.generateToken(rt.getUser().getEmail());
         String newRefresh = refreshTokenService.create(rt.getUser()).getToken();
+        String userName = jwtUtil.generateToken(rt.getUser().getFullName());
 
         return ResponseEntity.ok(new AuthTokensResponse(
-                "Token refreshed", newAccess, newRefresh
+                "Token refreshed", newAccess, newRefresh, userName
         ));
     }
 

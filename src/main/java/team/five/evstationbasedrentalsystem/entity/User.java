@@ -13,7 +13,7 @@ public class User {
     @Column(name="user_id")
     private Long id;
 
-    @Column(nullable=false)
+    @Column(name="full_name",nullable=false)
     private String fullName;
 
     @Column(unique = true, nullable=false)
