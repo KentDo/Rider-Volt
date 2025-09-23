@@ -13,14 +13,19 @@ import team.five.evstationbasedrentalsystem.util.JwtUtil;
 public class LoginService {
     private final UserRepository userRepository;
     private final JwtUtil jwtUtil;
+    private final RefreshTokenService refreshTokenService;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
-    public String authenticate(String email, String password) {
+    public AuthPair authenticate(String email, String password) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
         if (!encoder.matches(password, user.getPasswordHash())) {
             throw new BadCredentialsException("Invalid email or password");
         }
-        return jwtUtil.generateToken(email);
+        String accessToken = jwtUtil.generateToken(email);
+        String refreshToken = refreshTokenService.create(user).getToken();
+        return new AuthPair(accessToken, refreshToken, user);
     }
+
+    public record AuthPair(String accessToken, String refreshToken, User user) {}
 }
