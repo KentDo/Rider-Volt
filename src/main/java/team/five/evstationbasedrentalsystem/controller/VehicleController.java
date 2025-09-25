@@ -43,15 +43,33 @@ public class VehicleController {
         return ResponseEntity.ok(vehicles);
     }
 
+    @GetMapping("/station")
+    public ResponseEntity<List<VehicleResponse>> getAllVehiclesByStation() {
+        List<VehicleResponse> vehicles = vehicleService.getAllVehicles();
+        return ResponseEntity.ok(vehicles);
+    }
+
     @GetMapping("/status/{status}")
     public ResponseEntity<List<VehicleResponse>> getVehiclesByStatus(@PathVariable String status) {
         List<VehicleResponse> vehicles = vehicleService.getVehiclesByStatus(status);
         return ResponseEntity.ok(vehicles);
     }
 
+    @GetMapping("/status")
+    public ResponseEntity<List<VehicleResponse>> getAllVehiclesByStatus() {
+        List<VehicleResponse> vehicles = vehicleService.getAllVehicles();
+        return ResponseEntity.ok(vehicles);
+    }
+
     @GetMapping("/type/{vehicleType}")
     public ResponseEntity<List<VehicleResponse>> getVehiclesByType(@PathVariable String vehicleType) {
         List<VehicleResponse> vehicles = vehicleService.getVehiclesByType(vehicleType);
+        return ResponseEntity.ok(vehicles);
+    }
+
+    @GetMapping("/type")
+    public ResponseEntity<List<VehicleResponse>> getAllVehiclesByType() {
+        List<VehicleResponse> vehicles = vehicleService.getAllVehicles();
         return ResponseEntity.ok(vehicles);
     }
 
