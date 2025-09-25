@@ -1,13 +1,12 @@
 package team.five.evstationbasedrentalsystem.controller;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import team.five.evstationbasedrentalsystem.dto.VehicleResponse;
-import team.five.evstationbasedrentalsystem.dto.VehicleSearchRequest;
 import team.five.evstationbasedrentalsystem.service.VehicleService;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -18,12 +17,6 @@ public class VehicleController {
     @Autowired
     private VehicleService vehicleService;
 
-    @PostMapping("/search")
-    public ResponseEntity<Page<VehicleResponse>> searchVehicles(@RequestBody VehicleSearchRequest request) {
-        Page<VehicleResponse> vehicles = vehicleService.searchVehicles(request);
-        return ResponseEntity.ok(vehicles);
-    }
-
     @GetMapping
     public ResponseEntity<List<VehicleResponse>> getAllVehicles() {
         List<VehicleResponse> vehicles = vehicleService.getAllVehicles();
@@ -31,10 +24,13 @@ public class VehicleController {
     }
 
     @GetMapping("/{vehicleId}")
-    public ResponseEntity<VehicleResponse> getVehicleById(@PathVariable Long vehicleId) {
+    public ResponseEntity<List<VehicleResponse>> getVehicleById(@PathVariable Long vehicleId) {
         Optional<VehicleResponse> vehicle = vehicleService.getVehicleById(vehicleId);
-        return vehicle.map(ResponseEntity::ok)
-                     .orElse(ResponseEntity.notFound().build());
+        if (vehicle.isPresent()) {
+            return ResponseEntity.ok(List.of(vehicle.get()));
+        } else {
+            return ResponseEntity.ok(List.of()); // Return empty list instead of 404
+        }
     }
 
     @GetMapping("/station/{stationId}")
@@ -73,17 +69,24 @@ public class VehicleController {
         return ResponseEntity.ok(vehicles);
     }
 
-    @GetMapping("/license-plate/{licensePlate}")
-    public ResponseEntity<VehicleResponse> getVehicleByLicensePlate(@PathVariable String licensePlate) {
-        Optional<VehicleResponse> vehicle = vehicleService.getVehicleByLicensePlate(licensePlate);
-        return vehicle.map(ResponseEntity::ok)
-                     .orElse(ResponseEntity.notFound().build());
-    }
-
     @GetMapping("/low-battery")
     public ResponseEntity<List<VehicleResponse>> getLowBatteryVehicles(
             @RequestParam(defaultValue = "20") Integer threshold) {
         List<VehicleResponse> vehicles = vehicleService.getLowBatteryVehicles(threshold);
+        return ResponseEntity.ok(vehicles);
+    }
+
+    @GetMapping("/high-battery")
+    public ResponseEntity<List<VehicleResponse>> getHighBatteryVehicles(
+            @RequestParam(defaultValue = "80") Integer threshold) {
+        List<VehicleResponse> vehicles = vehicleService.getHighBatteryVehicles(threshold);
+        return ResponseEntity.ok(vehicles);
+    }
+
+    @GetMapping("/max-price")
+    public ResponseEntity<List<VehicleResponse>> getVehiclesByMaxPrice(
+            @RequestParam BigDecimal maxPrice) {
+        List<VehicleResponse> vehicles = vehicleService.getVehiclesByMaxPrice(maxPrice);
         return ResponseEntity.ok(vehicles);
     }
 }

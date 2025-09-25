@@ -21,7 +21,7 @@ public class SecurityConfig {
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/register", "/api/login", "/api/refresh").permitAll()
-                        .requestMatchers("/api/vehicles/**").permitAll()
+                        .requestMatchers("/api/vehicles", "/api/vehicles/**").permitAll() // More explicit patterns
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
