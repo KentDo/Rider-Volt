@@ -3,7 +3,30 @@
 ## 🚀 Quick Start
 1. Khởi động Spring Boot: `mvn spring-boot:run` hoặc chạy từ IDE
 2. Server chạy tại: `http://localhost:8080`
-3. Mở Postman và test các GET endpoints dưới đây
+3. **🆕 Swagger UI**: `http://localhost:8080/swagger-ui.html` - Interactive API Documentation
+4. **🆕 OpenAPI JSON**: `http://localhost:8080/v3/api-docs` - API specification
+
+## 🎯 Swagger Documentation Features
+- **Interactive Testing**: Test all endpoints directly from browser
+- **Parameter Examples**: Pre-filled examples for easy testing
+- **Response Schemas**: See exactly what data you'll get back
+- **Request/Response Models**: Complete data structure documentation
+- **Try It Out**: Execute real API calls with one click
+
+---
+
+## 📚 API Endpoints Categories
+
+### 🔐 **Authentication APIs** (`/api`)
+- `POST /api/register` - Register new user
+- `POST /api/login` - User login  
+- `POST /api/refresh` - Refresh access token
+- `POST /api/logout` - User logout
+
+### 🚗 **Vehicle Management APIs** (`/api/vehicles`)
+All vehicle endpoints return consistent JSON arrays with 200 status.
+
+---
 
 ## 📋 All GET Endpoints - Simple & Clean
 

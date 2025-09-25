@@ -1,5 +1,10 @@
 package team.five.evstationbasedrentalsystem.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -12,19 +17,30 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/vehicles")
+@Tag(name = "Vehicle Management", description = "APIs for managing and searching electric vehicles")
 public class VehicleController {
 
     @Autowired
     private VehicleService vehicleService;
 
     @GetMapping
+    @Operation(summary = "Get all vehicles", description = "Retrieve all active vehicles in the system")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Successfully retrieved all vehicles")
+    })
     public ResponseEntity<List<VehicleResponse>> getAllVehicles() {
         List<VehicleResponse> vehicles = vehicleService.getAllVehicles();
         return ResponseEntity.ok(vehicles);
     }
 
     @GetMapping("/{vehicleId}")
-    public ResponseEntity<List<VehicleResponse>> getVehicleById(@PathVariable Long vehicleId) {
+    @Operation(summary = "Get vehicle by ID", description = "Retrieve a specific vehicle by its ID")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Vehicle found or empty array if not found")
+    })
+    public ResponseEntity<List<VehicleResponse>> getVehicleById(
+            @Parameter(description = "Vehicle ID to search for", example = "1")
+            @PathVariable Long vehicleId) {
         Optional<VehicleResponse> vehicle = vehicleService.getVehicleById(vehicleId);
         if (vehicle.isPresent()) {
             return ResponseEntity.ok(List.of(vehicle.get()));
@@ -34,12 +50,19 @@ public class VehicleController {
     }
 
     @GetMapping("/station/{stationId}")
-    public ResponseEntity<List<VehicleResponse>> getVehiclesByStation(@PathVariable Integer stationId) {
+    @Operation(summary = "Get vehicles by station", description = "Retrieve all available vehicles at a specific station")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Successfully retrieved vehicles by station")
+    })
+    public ResponseEntity<List<VehicleResponse>> getVehiclesByStation(
+            @Parameter(description = "Station ID to search for", example = "1")
+            @PathVariable Integer stationId) {
         List<VehicleResponse> vehicles = vehicleService.getVehiclesByStation(stationId);
         return ResponseEntity.ok(vehicles);
     }
 
     @GetMapping("/station")
+    @Operation(summary = "Get all vehicles (no station filter)", description = "Retrieve all vehicles when no specific station is specified")
     public ResponseEntity<List<VehicleResponse>> getAllVehiclesByStation() {
         List<VehicleResponse> vehicles = vehicleService.getAllVehicles();
         return ResponseEntity.ok(vehicles);
