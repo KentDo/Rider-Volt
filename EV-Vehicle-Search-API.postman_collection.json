@@ -1,0 +1,184 @@
+{
+  "info": {
+    "name": "EV Vehicle Search API",
+    "description": "Collection for testing Vehicle Search functionality",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Vehicle Advanced Search",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vehicleType\": \"scooter\",\n  \"status\": \"AVAILABLE\",\n  \"page\": 0,\n  \"size\": 10,\n  \"sortBy\": \"pricePerHour\",\n  \"sortDirection\": \"ASC\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/vehicles/search",
+          "host": ["{{base_url}}"],
+          "path": ["api", "vehicles", "search"]
+        }
+      }
+    },
+    {
+      "name": "Get All Vehicles",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/vehicles",
+          "host": ["{{base_url}}"],
+          "path": ["api", "vehicles"]
+        }
+      }
+    },
+    {
+      "name": "Get Vehicle by ID",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/vehicles/1",
+          "host": ["{{base_url}}"],
+          "path": ["api", "vehicles", "1"]
+        }
+      }
+    },
+    {
+      "name": "Get Vehicles by Station",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/vehicles/station/1",
+          "host": ["{{base_url}}"],
+          "path": ["api", "vehicles", "station", "1"]
+        }
+      }
+    },
+    {
+      "name": "Get Vehicles by Status",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/vehicles/status/AVAILABLE",
+          "host": ["{{base_url}}"],
+          "path": ["api", "vehicles", "status", "AVAILABLE"]
+        }
+      }
+    },
+    {
+      "name": "Get Vehicles by Type",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/vehicles/type/scooter",
+          "host": ["{{base_url}}"],
+          "path": ["api", "vehicles", "type", "scooter"]
+        }
+      }
+    },
+    {
+      "name": "Get Vehicle by License Plate",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/vehicles/license-plate/29A-12345",
+          "host": ["{{base_url}}"],
+          "path": ["api", "vehicles", "license-plate", "29A-12345"]
+        }
+      }
+    },
+    {
+      "name": "Get Low Battery Vehicles",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/vehicles/low-battery?threshold=25",
+          "host": ["{{base_url}}"],
+          "path": ["api", "vehicles", "low-battery"],
+          "query": [
+            {
+              "key": "threshold",
+              "value": "25"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Search - All Available Vehicles",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"AVAILABLE\",\n  \"page\": 0,\n  \"size\": 5\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/vehicles/search",
+          "host": ["{{base_url}}"],
+          "path": ["api", "vehicles", "search"]
+        }
+      }
+    },
+    {
+      "name": "Search - By Station and Status",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"stationId\": 1,\n  \"status\": \"AVAILABLE\",\n  \"minBatteryLevel\": 50\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/vehicles/search",
+          "host": ["{{base_url}}"],
+          "path": ["api", "vehicles", "search"]
+        }
+      }
+    },
+    {
+      "name": "Search - Price Range Filter",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"maxPricePerHour\": 15000,\n  \"status\": \"AVAILABLE\",\n  \"sortBy\": \"pricePerHour\",\n  \"sortDirection\": \"ASC\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/vehicles/search",
+          "host": ["{{base_url}}"],
+          "path": ["api", "vehicles", "search"]
+        }
+      }
+    }
+  ]
+}
+
