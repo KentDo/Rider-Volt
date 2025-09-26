@@ -28,9 +28,6 @@ public class SwaggerConfig {
                                 .url("https://opensource.org/licenses/MIT")))
                 .servers(List.of(
                         new Server()
-                                .url("http://localhost:8080")
-                                .description("Development Server"),
-                        new Server()
                                 .url("https://backend.ridervolt.app")
                                 .description("Production Server")
                 ));
