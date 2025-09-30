@@ -13,7 +13,8 @@ import team.five.evstationbasedrentalsystem.security.CustomUserPrincipal;
 import team.five.evstationbasedrentalsystem.service.UserService;
 
 @RestController
-@RequestMapping("/api/users")
+@RequestMapping({"/api/users", "/api/user"})
+@CrossOrigin(origins = {"http://localhost:8080", "http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:3000"}, allowCredentials = "true")
 @RequiredArgsConstructor
 public class UserController {
     private final UserService userService;
