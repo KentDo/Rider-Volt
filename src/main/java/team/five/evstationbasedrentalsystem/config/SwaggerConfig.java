@@ -43,7 +43,10 @@ public class SwaggerConfig {
                 .servers(List.of(
                         new Server()
                                 .url("https://backend.ridervolt.app")
-                                .description("Production Server")
+                                .description("Production Server"),
+                        new Server()
+                                .url("http://localhost:8080")
+                                .description("Development Server")
                 ));
     }
 }
