@@ -22,6 +22,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/register", "/api/login", "/api/refresh").permitAll()
                         .requestMatchers("/api/vehicles", "/api/vehicles/**").permitAll() // More explicit patterns
+                        .requestMatchers("/api/stations", "/api/stations/**").permitAll() // Allow public access to stations
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll() // Swagger endpoints
                         .anyRequest().authenticated()
                 )
