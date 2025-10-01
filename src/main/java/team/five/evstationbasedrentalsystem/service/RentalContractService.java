@@ -2,6 +2,8 @@ package team.five.evstationbasedrentalsystem.service;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import team.five.evstationbasedrentalsystem.dto.VehicleConditionRequest;
 import team.five.evstationbasedrentalsystem.entity.Booking;
 import team.five.evstationbasedrentalsystem.entity.RentalContract;
 import team.five.evstationbasedrentalsystem.entity.User;
@@ -23,6 +25,7 @@ public class RentalContractService {
     }
 
     // Check-in: gắn bookingId vào contract
+    @Transactional
     public RentalContract checkIn(Long bookingId, User user, Vehicle vehicle) {
         RentalContract contract = new RentalContract();
 
@@ -37,17 +40,38 @@ public class RentalContractService {
 
         return contractRepo.save(contract);
     }
-
-    // Ký hợp đồng
-    public RentalContract signContract(Long id, String signedDocUrl) {
+    
+    // Xác nhận tình trạng xe (notes + photos JSON string)
+    @Transactional
+    public RentalContract confirmCondition(Long id, VehicleConditionRequest req) {
         RentalContract contract = contractRepo.findById(id)
                 .orElseThrow(() -> new RuntimeException("Contract not found"));
-        contract.setSignedDocUrl(signedDocUrl);
+        if (contract.getStatus() == RentalContract.ContractStatus.CANCELLED) {
+            throw new IllegalStateException("Contract is cancelled");
+        }
+        contract.setConditionNotes(req.getNotes());
+        if (req.getPhotos() != null) {
+            String json = String.join(",", req.getPhotos());
+            contract.setConditionPhotos(json);
+        }
+        contract.setConditionConfirmedAt(LocalDateTime.now());
+        // vẫn giữ trạng thái PENDING sau confirm condition
+        return contractRepo.save(contract);
+    }
+
+    // Ký hợp đồng giấy tại chỗ
+    @Transactional
+    public RentalContract signOnPaper(Long id) {
+        RentalContract contract = contractRepo.findById(id)
+                .orElseThrow(() -> new RuntimeException("Contract not found"));
+        contract.setSignedOnPaper(true);
+        contract.setSignedAt(LocalDateTime.now());
         contract.setStatus(RentalContract.ContractStatus.SIGNED);
         return contractRepo.save(contract);
     }
 
     // Bàn giao xe
+    @Transactional
     public RentalContract handover(Long id) {
         RentalContract contract = contractRepo.findById(id)
                 .orElseThrow(() -> new RuntimeException("Contract not found"));

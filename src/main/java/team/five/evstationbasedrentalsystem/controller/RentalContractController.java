@@ -3,12 +3,12 @@ package team.five.evstationbasedrentalsystem.controller;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import team.five.evstationbasedrentalsystem.dto.VehicleConditionRequest;
 import team.five.evstationbasedrentalsystem.entity.RentalContract;
 import team.five.evstationbasedrentalsystem.entity.User;
 import team.five.evstationbasedrentalsystem.entity.Vehicle;
 import team.five.evstationbasedrentalsystem.service.RentalContractService;
 
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/contracts")
@@ -31,14 +31,20 @@ public class RentalContractController {
         return ResponseEntity.ok(service.checkIn(bookingId, user, vehicle));
     }
 
-    // 2. Ký hợp đồng
-    @PostMapping("/{id}/sign")
-    public ResponseEntity<RentalContract> sign(@PathVariable Long id,
-                                               @RequestParam String signedDocUrl) {
-        return ResponseEntity.ok(service.signContract(id, signedDocUrl));
+    // 2. Người thuê xác nhận tình trạng xe (ghi chú + ảnh)
+    @PostMapping(value = "/{id}/condition", consumes = "application/json")
+    public ResponseEntity<RentalContract> confirmCondition(@PathVariable Long id,
+                                                           @RequestBody VehicleConditionRequest request) {
+        return ResponseEntity.ok(service.confirmCondition(id, request));
     }
 
-    // 3. Bàn giao xe
+    // 3. Ký hợp đồng giấy tại chỗ
+    @PostMapping("/{id}/sign-paper")
+    public ResponseEntity<RentalContract> signOnPaper(@PathVariable Long id) {
+        return ResponseEntity.ok(service.signOnPaper(id));
+    }
+
+    // 4. Bàn giao xe
     @PostMapping("/{id}/handover")
     public ResponseEntity<RentalContract> handover(@PathVariable Long id) {
         return ResponseEntity.ok(service.handover(id));

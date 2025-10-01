@@ -39,6 +39,15 @@ public class UserController {
         return ResponseEntity.ok(resp);
     }
 
+    // Cập nhật profile JSON only (không upload avatar)
+    @PatchMapping(value = "/me", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<ProfileResponse> updateMeJson(@RequestBody ProfileUpdateRequest data) {
+        Long userId = getCurrentUserId();
+        ProfileUpdateRequest req = (data == null ? new ProfileUpdateRequest() : data);
+        ProfileResponse resp = userService.updateProfile(userId, req, null);
+        return ResponseEntity.ok(resp);
+    }
+
     // helper: lấy id user hiện tại từ token
     private Long getCurrentUserId() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();

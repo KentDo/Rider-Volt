@@ -1,9 +1,6 @@
 package team.five.evstationbasedrentalsystem.entity;
 
 import jakarta.persistence.*;
-import team.five.evstationbasedrentalsystem.entity.User;
-import team.five.evstationbasedrentalsystem.entity.Vehicle;
-
 import java.time.LocalDateTime;
 
 @Entity
@@ -36,7 +33,17 @@ public class RentalContract {
     @Enumerated(EnumType.STRING)
     private ContractStatus status = ContractStatus.PENDING;
 
-    private String signedDocUrl;
+    @Column(columnDefinition = "TEXT")
+    private String conditionNotes;
+
+    @Column(columnDefinition = "TEXT")
+    private String conditionPhotos; // JSON string of photo URLs/paths
+
+    private LocalDateTime conditionConfirmedAt;
+
+    private boolean signedOnPaper = false;
+
+    private LocalDateTime signedAt;
     public enum ContractStatus {
         PENDING, SIGNED, ACTIVE, COMPLETED, CANCELLED
     }
@@ -44,7 +51,7 @@ public class RentalContract {
     public RentalContract() {
     }
 
-    public RentalContract(Long contractId, Booking booking, User user, Vehicle vehicle, User staff, LocalDateTime startTime, LocalDateTime endTime, Double totalCost, ContractStatus status, String signedDocUrl) {
+    public RentalContract(Long contractId, Booking booking, User user, Vehicle vehicle, User staff, LocalDateTime startTime, LocalDateTime endTime, Double totalCost, ContractStatus status) {
         this.contractId = contractId;
         this.booking = booking;
         this.user = user;
@@ -54,10 +61,9 @@ public class RentalContract {
         this.endTime = endTime;
         this.totalCost = totalCost;
         this.status = status;
-        this.signedDocUrl = signedDocUrl;
     }
 
-    public RentalContract(Long contractId, User user, Vehicle vehicle, User staff, LocalDateTime startTime, LocalDateTime endTime, Double totalCost, ContractStatus status, String signedDocUrl) {
+    public RentalContract(Long contractId, User user, Vehicle vehicle, User staff, LocalDateTime startTime, LocalDateTime endTime, Double totalCost, ContractStatus status) {
         this.contractId = contractId;
         this.user = user;
         this.vehicle = vehicle;
@@ -66,7 +72,6 @@ public class RentalContract {
         this.endTime = endTime;
         this.totalCost = totalCost;
         this.status = status;
-        this.signedDocUrl = signedDocUrl;
     }
 
     public Long getContractId() {
@@ -133,12 +138,44 @@ public class RentalContract {
         this.status = status;
     }
 
-    public String getSignedDocUrl() {
-        return signedDocUrl;
+    public String getConditionNotes() {
+        return conditionNotes;
     }
 
-    public void setSignedDocUrl(String signedDocUrl) {
-        this.signedDocUrl = signedDocUrl;
+    public void setConditionNotes(String conditionNotes) {
+        this.conditionNotes = conditionNotes;
+    }
+
+    public String getConditionPhotos() {
+        return conditionPhotos;
+    }
+
+    public void setConditionPhotos(String conditionPhotos) {
+        this.conditionPhotos = conditionPhotos;
+    }
+
+    public LocalDateTime getConditionConfirmedAt() {
+        return conditionConfirmedAt;
+    }
+
+    public void setConditionConfirmedAt(LocalDateTime conditionConfirmedAt) {
+        this.conditionConfirmedAt = conditionConfirmedAt;
+    }
+
+    public boolean isSignedOnPaper() {
+        return signedOnPaper;
+    }
+
+    public void setSignedOnPaper(boolean signedOnPaper) {
+        this.signedOnPaper = signedOnPaper;
+    }
+
+    public LocalDateTime getSignedAt() {
+        return signedAt;
+    }
+
+    public void setSignedAt(LocalDateTime signedAt) {
+        this.signedAt = signedAt;
     }
 
     public Booking getBooking() {

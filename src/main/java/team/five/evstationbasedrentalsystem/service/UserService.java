@@ -73,7 +73,7 @@ public class UserService {
         long maxSize = 2 * 1024 * 1024;
         if (avatar.getSize() > maxSize) throw new IllegalArgumentException("Avatar too large (max 2MB)");
         String ct = avatar.getContentType();
-        if (ct == null || !(ct.equals("image/jpeg") || ct.equals("image/png"))) {
+        if (ct == null || !(ct.equals("image/jpg") || ct.equals("image/png"))) {
             throw new IllegalArgumentException("Unsupported avatar type");
         }
     }
