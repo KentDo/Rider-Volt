@@ -4,8 +4,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
-import team.five.evstationbasedrentalsystem.dto.ProfileResponse;
-import team.five.evstationbasedrentalsystem.dto.ProfileUpdateRequest;
+import team.five.evstationbasedrentalsystem.dto.response.ProfileResponse;
+import team.five.evstationbasedrentalsystem.dto.request.ProfileUpdateRequest;
 import team.five.evstationbasedrentalsystem.entity.User;
 import team.five.evstationbasedrentalsystem.repository.UserRepository;
 

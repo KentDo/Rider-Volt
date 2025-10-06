@@ -1,5 +1,5 @@
 // LoginRequest.java
-package team.five.evstationbasedrentalsystem.dto;
+package team.five.evstationbasedrentalsystem.dto.request;
 import lombok.Data;
 @Data
 public class LoginRequest {

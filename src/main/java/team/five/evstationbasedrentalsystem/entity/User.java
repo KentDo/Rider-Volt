@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.util.List;
+
 @Entity
 @Table(name = "users")
 @Getter @Setter
@@ -39,6 +41,18 @@ public class User {
     @Column(name = "version")
     private long version; // optimistic locking
 
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<Booking> bookings;
+
+    public void addBooking(Booking booking) {
+        this.bookings.add(booking);
+        booking.setUser(this);
+    }
+
+    public  void removeBooking(Booking booking) {
+        this.bookings.remove(booking);
+        booking.setUser(null);
+    }
 
     public String getFullName() {
         return fullName;

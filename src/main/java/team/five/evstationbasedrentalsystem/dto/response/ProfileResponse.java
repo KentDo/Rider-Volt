@@ -1,4 +1,4 @@
-package team.five.evstationbasedrentalsystem.dto;
+package team.five.evstationbasedrentalsystem.dto.response;
 
 public class ProfileResponse {
     private Long id;

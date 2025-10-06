@@ -7,8 +7,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import team.five.evstationbasedrentalsystem.dto.ProfileResponse;
-import team.five.evstationbasedrentalsystem.dto.ProfileUpdateRequest;
+import team.five.evstationbasedrentalsystem.dto.response.ProfileResponse;
+import team.five.evstationbasedrentalsystem.dto.request.ProfileUpdateRequest;
 import team.five.evstationbasedrentalsystem.security.CustomUserPrincipal;
 import team.five.evstationbasedrentalsystem.service.UserService;
 

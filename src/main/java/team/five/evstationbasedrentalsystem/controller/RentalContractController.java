@@ -3,7 +3,7 @@ package team.five.evstationbasedrentalsystem.controller;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import team.five.evstationbasedrentalsystem.dto.VehicleConditionRequest;
+import team.five.evstationbasedrentalsystem.dto.request.VehicleConditionRequest;
 import team.five.evstationbasedrentalsystem.entity.RentalContract;
 import team.five.evstationbasedrentalsystem.entity.User;
 import team.five.evstationbasedrentalsystem.entity.Vehicle;

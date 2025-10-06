@@ -3,7 +3,7 @@ package team.five.evstationbasedrentalsystem.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import team.five.evstationbasedrentalsystem.dto.VehicleConditionRequest;
+import team.five.evstationbasedrentalsystem.dto.request.VehicleConditionRequest;
 import team.five.evstationbasedrentalsystem.entity.Booking;
 import team.five.evstationbasedrentalsystem.entity.RentalContract;
 import team.five.evstationbasedrentalsystem.entity.User;

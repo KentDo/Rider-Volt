@@ -32,6 +32,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/register", "/api/login", "/api/refresh").permitAll()
                         .requestMatchers("/api/vehicles", "/api/vehicles/**").permitAll()
                         .requestMatchers("/api/stations", "/api/stations/**").permitAll() // Allow public access to stations
+                        .requestMatchers("/api/booking").hasRole("USER") // Require authentication for booking
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/api/contracts/**").hasRole("USER")
                         .anyRequest().authenticated()

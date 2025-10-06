@@ -1,4 +1,4 @@
-package team.five.evstationbasedrentalsystem.dto;
+package team.five.evstationbasedrentalsystem.dto.response;
 
 import lombok.Getter;
 import lombok.Setter;
