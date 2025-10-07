@@ -21,42 +21,35 @@ public class BookingService {
     @Autowired
     private UserRepository userRepository;
 
-    public Booking createBooking(Long userId, Long vehicleId, LocalDateTime startTime, LocalDateTime endTime) {
-        // 1. Validate User and Vehicle exist
+    public Booking createBooking(Long userId, String model, LocalDateTime startTime, LocalDateTime endTime) {
+        // 1. Validate User exists
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new RuntimeException("User not found"));
-        Vehicle vehicle = vehicleRepository.findById(vehicleId)
-            .orElseThrow(() -> new RuntimeException("Vehicle not found"));
 
-        // 2. Check vehicle status
-        if (!"AVAILABLE".equals(vehicle.getStatus())) {
-            throw new RuntimeException("Vehicle is not available for booking");
+        // 2. Find available vehicles by model
+        List<Vehicle> availableVehicles = vehicleRepository.findAvailableVehiclesByModel(model);
+
+        if (availableVehicles.isEmpty()) {
+            throw new RuntimeException("No available vehicles found for model: " + model);
         }
 
-        if (!vehicle.getIsActive()) {
-            throw new RuntimeException("Vehicle is not active");
-        }
-
-        // 3. NEW - Check for overlapping bookings WITH BUFFER (1 day before and after)
-        LocalDateTime startTimeWithBuffer = startTime.minusDays(1);
-        LocalDateTime endTimeWithBuffer = endTime.plusDays(1);
-
-        List<Booking> overlappingBookings = bookingRepository.findOverlappingBookingsWithBuffer(
-            vehicleId, startTimeWithBuffer, endTimeWithBuffer);
-
-        if (!overlappingBookings.isEmpty()) {
-            // Check if it's a short-term booking that can fit before existing long bookings
-            boolean canFitAsShortTerm = checkIfCanFitAsShortTermBooking(vehicleId, startTime, endTime, overlappingBookings);
-
-            if (!canFitAsShortTerm) {
-                throw new RuntimeException("Vehicle is already booked during the requested time period (including 1-day buffer for maintenance)");
+        // 3. Find a vehicle that doesn't have overlapping bookings
+        Vehicle selectedVehicle = null;
+        for (Vehicle vehicle : availableVehicles) {
+            if (isVehicleAvailableForTimeSlot(vehicle.getVehicleId(), startTime, endTime)) {
+                selectedVehicle = vehicle;
+                break;
             }
+        }
+
+        if (selectedVehicle == null) {
+            throw new RuntimeException("No vehicles of model '" + model + "' are available for the requested time period");
         }
 
         // 4. Create booking
         Booking booking = new Booking();
         booking.setUser(user);
-        booking.setVehicle(vehicle);
+        booking.setVehicle(selectedVehicle);
         booking.setStartTime(startTime);
         booking.setEndTime(endTime);
         booking.setStatus(Booking.BookingStatus.PENDING);
@@ -64,6 +57,25 @@ public class BookingService {
         booking.set_active(true);
 
         return bookingRepository.save(booking);
+    }
+
+    /**
+     * Check if a vehicle is available for the requested time slot (including buffer)
+     */
+    private boolean isVehicleAvailableForTimeSlot(Long vehicleId, LocalDateTime startTime, LocalDateTime endTime) {
+        // Check for overlapping bookings WITH BUFFER (1 day before and after)
+        LocalDateTime startTimeWithBuffer = startTime.minusDays(1);
+        LocalDateTime endTimeWithBuffer = endTime.plusDays(1);
+
+        List<Booking> overlappingBookings = bookingRepository.findOverlappingBookingsWithBuffer(
+            vehicleId, startTimeWithBuffer, endTimeWithBuffer);
+
+        if (overlappingBookings.isEmpty()) {
+            return true; // No conflicts, vehicle is available
+        }
+
+        // Check if it's a short-term booking that can fit before existing long bookings
+        return checkIfCanFitAsShortTermBooking(vehicleId, startTime, endTime, overlappingBookings);
     }
 
     /**

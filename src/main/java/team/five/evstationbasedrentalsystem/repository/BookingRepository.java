@@ -14,6 +14,10 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     boolean existsById(long id);
     Booking findById(long id);
 
+    // Find bookings by vehicle model - FIXED: use vehicle.model path
+    @Query("SELECT b FROM Booking b WHERE b.vehicle.model = :model")
+    List<Booking> getByModel(@Param("model") String model);
+
     // Find overlapping bookings for a vehicle WITH BUFFER (1 day before and after)
     @Query("SELECT b FROM Booking b WHERE b.vehicle.vehicleId = :vehicleId " +
            "AND b.status != 'CANCELLED' " +

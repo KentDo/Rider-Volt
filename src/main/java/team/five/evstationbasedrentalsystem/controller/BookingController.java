@@ -25,19 +25,23 @@ public class BookingController {
     private BookingService bookingService;
 
     @Operation(
-        summary = "Create a new booking",
-        description = "Creates a new vehicle booking for a user. Requires authentication. " +
+        summary = "Create a new booking by vehicle model",
+        description = "Creates a new vehicle booking for a user by specifying the vehicle model. " +
+                     "The system will automatically find an available vehicle of the requested model. " +
+                     "Requires authentication. " +
                      "Business rules: " +
                      "1) Minimum booking duration is 8 hours. " +
                      "2) Cannot book more than 2 weeks in advance. " +
                      "3) Start time cannot be in the past. " +
-                     "4) Vehicle must be available during the requested time period (with 1-day buffer between bookings).",
+                     "4) System automatically selects an available vehicle of the specified model. " +
+                     "5) Vehicle must be available during the requested time period (with 1-day buffer between bookings). " +
+                     "6) If no vehicles of the requested model are available, booking will fail.",
         security = @SecurityRequirement(name = "bearerAuth")
     )
     @ApiResponses(value = {
         @ApiResponse(
             responseCode = "200",
-            description = "Booking created successfully",
+            description = "Booking created successfully - System found and assigned an available vehicle of the requested model",
             content = @Content(
                 mediaType = "application/json",
                 schema = @Schema(implementation = BookingResponse.class)
@@ -45,7 +49,7 @@ public class BookingController {
         ),
         @ApiResponse(
             responseCode = "400",
-            description = "Invalid booking request - validation errors (e.g., duration too short, booking too far in advance, time overlap)",
+            description = "Invalid booking request - validation errors (e.g., duration too short, booking too far in advance, invalid model)",
             content = @Content
         ),
         @ApiResponse(
@@ -55,7 +59,7 @@ public class BookingController {
         ),
         @ApiResponse(
             responseCode = "404",
-            description = "User or Vehicle not found",
+            description = "User not found or No available vehicles found for the requested model during the specified time period",
             content = @Content
         )
     })
@@ -63,7 +67,7 @@ public class BookingController {
     public ResponseEntity<BookingResponse> booking (@Valid @RequestBody BookingRequest bookingRequest) {
         Booking booking = bookingService.createBooking(
             bookingRequest.getUserId(),
-            bookingRequest.getVehicleId(),
+            bookingRequest.getModel(),
             bookingRequest.getStartTime(),
             bookingRequest.getEndTime()
         );
