@@ -33,7 +33,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/vehicles", "/api/vehicles/**").permitAll()
                         .requestMatchers("/api/stations", "/api/stations/**").permitAll() // Allow public access to stations
                         .requestMatchers("/api/booking").hasRole("USER") // Require authentication for booking
-                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                        // Swagger UI endpoints
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
+                                "/swagger-resources/**", "/webjars/**", "/swagger-ui/index.html").permitAll()
                         .requestMatchers("/api/contracts/**").hasRole("USER")
                         .anyRequest().authenticated()
                 )
@@ -46,10 +48,18 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:8080")); // React
-        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        // Chỉ dùng allowedOrigins, không dùng allowedOriginPatterns để tránh xung đột
+        config.setAllowedOrigins(List.of(
+            "http://localhost:8080",
+            "http://localhost:3000",
+            "http://127.0.0.1:8080",
+            "http://localhost:8081",
+            "http://127.0.0.1:3000"
+        ));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);
+        config.setExposedHeaders(List.of("Authorization", "Content-Type"));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
