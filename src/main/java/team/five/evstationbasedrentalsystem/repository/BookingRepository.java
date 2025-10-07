@@ -17,7 +17,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     // Find overlapping bookings for a vehicle WITH BUFFER (1 day before and after)
     @Query("SELECT b FROM Booking b WHERE b.vehicle.vehicleId = :vehicleId " +
            "AND b.status != 'CANCELLED' " +
-           "AND b.isActive = true " +
+           "AND b.is_active = true " +
            "AND ((b.startTime <= :endTimeWithBuffer AND b.endTime >= :startTimeWithBuffer))")
     List<Booking> findOverlappingBookingsWithBuffer(@Param("vehicleId") Long vehicleId,
                                                    @Param("startTimeWithBuffer") LocalDateTime startTimeWithBuffer,
@@ -26,13 +26,13 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     // Find active bookings for a vehicle
     @Query("SELECT b FROM Booking b WHERE b.vehicle.vehicleId = :vehicleId " +
            "AND b.status IN ('PENDING', 'CONFIRMED') " +
-           "AND b.isActive = true")
+           "AND b.is_active = true")
     List<Booking> findActiveBookingsByVehicleId(@Param("vehicleId") Long vehicleId);
 
     // Find short-term bookings that can fit before a long booking (without buffer conflict)
     @Query("SELECT b FROM Booking b WHERE b.vehicle.vehicleId = :vehicleId " +
            "AND b.status != 'CANCELLED' " +
-           "AND b.isActive = true " +
+           "AND b.is_active = true " +
            "AND b.endTime <= :beforeDateTime " +
            "ORDER BY b.endTime DESC")
     List<Booking> findBookingsEndingBefore(@Param("vehicleId") Long vehicleId,
