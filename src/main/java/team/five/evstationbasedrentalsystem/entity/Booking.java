@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import team.five.evstationbasedrentalsystem.enums.BookingStatus;
 
 import java.time.LocalDateTime;
 
@@ -26,12 +27,38 @@ public class Booking {
     @JoinColumn(name = "vehicle_id", nullable = false)
     private Vehicle vehicle;
 
+    @ManyToOne
+    @JoinColumn(name = "station_id")
+    private Station station;
+
+    // ✅ thời gian bắt đầu & kết thúc thuê xe
+    private LocalDateTime startTime;
+    private LocalDateTime endTime;
+
+    // ✅ thông tin duyệt booking (Staff và thời điểm duyệt)
+    @ManyToOne
+    @JoinColumn(name = "approved_by")
+    private Staff approvedBy;
+
+    private LocalDateTime approvalTime;
+
+    // ✅ Ghi chú và ảnh minh chứng
+    private String note;
+    private String photoUrl;
+
+    // ✅ Liên kết Billing (1–1)
+    @OneToOne(mappedBy = "booking", cascade = CascadeType.ALL)
+    private Billing billing;
+
+    // ✅ Thời gian tạo booking
     private LocalDateTime bookingTime = LocalDateTime.now();
 
+    // ✅ Trạng thái booking (dùng enum chung trong package enums)
     @Enumerated(EnumType.STRING)
-    private BookingStatus status = BookingStatus.CONFIRMED;
+    private BookingStatus status = BookingStatus.PENDING;
 
-    public enum BookingStatus {
-        PENDING, CONFIRMED, CANCELLED
+    // ✅ Cho service gọi booking.getId()
+    public Long getId() {
+        return bookingId;
     }
 }

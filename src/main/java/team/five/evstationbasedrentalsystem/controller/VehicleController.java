@@ -56,7 +56,7 @@ public class VehicleController {
     })
     public ResponseEntity<List<VehicleResponse>> getVehiclesByStation(
             @Parameter(description = "Station ID to search for", example = "1")
-            @PathVariable Integer stationId) {
+            @PathVariable Long stationId) {
         List<VehicleResponse> vehicles = vehicleService.getVehiclesByStation(stationId);
         return ResponseEntity.ok(vehicles);
     }

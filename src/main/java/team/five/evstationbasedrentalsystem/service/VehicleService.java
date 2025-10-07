@@ -31,7 +31,7 @@ public class VehicleService {
             .map(VehicleResponse::new);
     }
 
-    public List<VehicleResponse> getVehiclesByStation(Integer stationId) {
+    public List<VehicleResponse> getVehiclesByStation(Long stationId) {
         return vehicleRepository.findAvailableVehiclesByStation(stationId)
             .stream()
             .map(VehicleResponse::new)
