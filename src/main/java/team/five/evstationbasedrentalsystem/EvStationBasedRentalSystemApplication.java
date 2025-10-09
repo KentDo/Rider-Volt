@@ -10,6 +10,4 @@ public class EvStationBasedRentalSystemApplication {
         SpringApplication.run(EvStationBasedRentalSystemApplication.class, args);
         System.out.println("http://localhost:8080/swagger-ui/index.htmls");
     }
-
-
 }

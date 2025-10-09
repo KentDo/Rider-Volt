@@ -48,18 +48,35 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        // Chỉ dùng allowedOrigins, không dùng allowedOriginPatterns để tránh xung đột
         config.setAllowedOrigins(List.of(
             "http://localhost:8080",
             "http://localhost:3000",
             "http://127.0.0.1:8080",
-            "http://localhost:8081",
-            "http://127.0.0.1:3000"
+            "http://127.0.0.1:3000",
+            "http://localhost:5173",  // Vite default port
+            "http://127.0.0.1:5173",
+                "https://fe-ridervolt-75766229174a.herokuapp.com/login",
+                "https://ridervolt.app/",
+                " https://lamonduocdi.vercel.app/"
         ));
-        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD"));
-        config.setAllowedHeaders(List.of("*"));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"));
+        config.setAllowedHeaders(List.of(
+            "Authorization",
+            "Content-Type",
+            "X-Requested-With",
+            "Accept",
+            "Origin",
+            "Access-Control-Request-Method",
+            "Access-Control-Request-Headers"
+        ));
+        config.setExposedHeaders(List.of(
+            "Authorization",
+            "Content-Type",
+            "Access-Control-Allow-Origin",
+            "Access-Control-Allow-Credentials"
+        ));
         config.setAllowCredentials(true);
-        config.setExposedHeaders(List.of("Authorization", "Content-Type"));
+        config.setMaxAge(3600L); // 1 hour
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
