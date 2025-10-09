@@ -18,6 +18,7 @@ team\five\evstationbasedrentalsystem\config\WebConfig.class
 team\five\evstationbasedrentalsystem\config\SwaggerConfig.class
 team\five\evstationbasedrentalsystem\entity\Booking.class
 team\five\evstationbasedrentalsystem\entity\RefreshToken.class
+team\five\evstationbasedrentalsystem\exception\ResourceNotFoundException.class
 team\five\evstationbasedrentalsystem\repository\UserRepository.class
 team\five\evstationbasedrentalsystem\service\VehicleService.class
 team\five\evstationbasedrentalsystem\entity\Vehicle$VehicleStatus.class
@@ -25,10 +26,12 @@ team\five\evstationbasedrentalsystem\controller\StationController.class
 team\five\evstationbasedrentalsystem\controller\DocumentController.class
 team\five\evstationbasedrentalsystem\service\LoginService.class
 team\five\evstationbasedrentalsystem\controller\UserController.class
+team\five\evstationbasedrentalsystem\exception\ConflictException.class
 team\five\evstationbasedrentalsystem\config\JwtAuthFilter.class
 team\five\evstationbasedrentalsystem\repository\RentalContractRepository.class
 team\five\evstationbasedrentalsystem\service\LoginService$AuthPair.class
 team\five\evstationbasedrentalsystem\entity\RentalContract$ContractStatus.class
+team\five\evstationbasedrentalsystem\exception\BusinessValidationException.class
 team\five\evstationbasedrentalsystem\service\StationService.class
 team\five\evstationbasedrentalsystem\entity\RentalContract.class
 team\five\evstationbasedrentalsystem\service\AuthService.class

@@ -5,6 +5,8 @@ import org.springframework.stereotype.Service;
 import team.five.evstationbasedrentalsystem.entity.Booking;
 import team.five.evstationbasedrentalsystem.entity.User;
 import team.five.evstationbasedrentalsystem.entity.Vehicle;
+import team.five.evstationbasedrentalsystem.exception.ConflictException;
+import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
 import team.five.evstationbasedrentalsystem.repository.BookingRepository;
 import team.five.evstationbasedrentalsystem.repository.UserRepository;
 import team.five.evstationbasedrentalsystem.repository.VehicleRepository;
@@ -24,13 +26,18 @@ public class BookingService {
     public Booking createBooking(Long userId, String model, LocalDateTime startTime, LocalDateTime endTime) {
         // 1. Validate User exists
         User user = userRepository.findById(userId)
-            .orElseThrow(() -> new RuntimeException("User not found"));
+            .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
 
         // 2. Find available vehicles by model
         List<Vehicle> availableVehicles = vehicleRepository.findAvailableVehiclesByModel(model);
 
         if (availableVehicles.isEmpty()) {
-            throw new RuntimeException("No available vehicles found for model: " + model);
+            // Distinguish between no vehicles of model vs no available right now
+            List<Vehicle> modelVehicles = vehicleRepository.findByModel(model);
+            if (modelVehicles == null || modelVehicles.isEmpty()) {
+                throw new ResourceNotFoundException("No vehicles found for model: " + model);
+            }
+            throw new ConflictException("No available vehicles for model '" + model + "' at the requested time");
         }
 
         // 3. Find a vehicle that doesn't have overlapping bookings
@@ -43,7 +50,7 @@ public class BookingService {
         }
 
         if (selectedVehicle == null) {
-            throw new RuntimeException("No vehicles of model '" + model + "' are available for the requested time period");
+            throw new ConflictException("No vehicles of model '" + model + "' are available for the requested time period");
         }
 
         // 4. Create booking

@@ -34,12 +34,14 @@ D:\KI_5\Nhanh3\EV-Station-based-Rental-System\src\main\java\team\five\evstationb
 D:\KI_5\Nhanh3\EV-Station-based-Rental-System\src\main\java\team\five\evstationbasedrentalsystem\EvStationBasedRentalSystemApplication.java
 D:\KI_5\Nhanh3\EV-Station-based-Rental-System\src\main\java\team\five\evstationbasedrentalsystem\service\RefreshTokenService.java
 D:\KI_5\Nhanh3\EV-Station-based-Rental-System\src\main\java\team\five\evstationbasedrentalsystem\service\RentalContractService.java
+D:\KI_5\Nhanh3\EV-Station-based-Rental-System\src\main\java\team\five\evstationbasedrentalsystem\exception\ConflictException.java
 D:\KI_5\Nhanh3\EV-Station-based-Rental-System\src\main\java\team\five\evstationbasedrentalsystem\entity\DocumentType.java
 D:\KI_5\Nhanh3\EV-Station-based-Rental-System\src\main\java\team\five\evstationbasedrentalsystem\dto\response\AuthTokensResponse.java
 D:\KI_5\Nhanh3\EV-Station-based-Rental-System\src\main\java\team\five\evstationbasedrentalsystem\entity\UserDocument.java
 D:\KI_5\Nhanh3\EV-Station-based-Rental-System\src\main\java\team\five\evstationbasedrentalsystem\repository\UserRepository.java
 D:\KI_5\Nhanh3\EV-Station-based-Rental-System\src\main\java\team\five\evstationbasedrentalsystem\dto\request\LoginRequest.java
 D:\KI_5\Nhanh3\EV-Station-based-Rental-System\src\main\java\team\five\evstationbasedrentalsystem\dto\response\LoginResponse.java
+D:\KI_5\Nhanh3\EV-Station-based-Rental-System\src\main\java\team\five\evstationbasedrentalsystem\exception\BusinessValidationException.java
 D:\KI_5\Nhanh3\EV-Station-based-Rental-System\src\main\java\team\five\evstationbasedrentalsystem\service\UserService.java
 D:\KI_5\Nhanh3\EV-Station-based-Rental-System\src\main\java\team\five\evstationbasedrentalsystem\entity\RentalContract.java
 D:\KI_5\Nhanh3\EV-Station-based-Rental-System\src\main\java\team\five\evstationbasedrentalsystem\dto\request\BookingRequest.java
@@ -47,6 +49,7 @@ D:\KI_5\Nhanh3\EV-Station-based-Rental-System\src\main\java\team\five\evstationb
 D:\KI_5\Nhanh3\EV-Station-based-Rental-System\src\main\java\team\five\evstationbasedrentalsystem\dto\request\ProfileUpdateRequest.java
 D:\KI_5\Nhanh3\EV-Station-based-Rental-System\src\main\java\team\five\evstationbasedrentalsystem\repository\BookingRepository.java
 D:\KI_5\Nhanh3\EV-Station-based-Rental-System\src\main\java\team\five\evstationbasedrentalsystem\repository\StationRepository.java
+D:\KI_5\Nhanh3\EV-Station-based-Rental-System\src\main\java\team\five\evstationbasedrentalsystem\exception\ResourceNotFoundException.java
 D:\KI_5\Nhanh3\EV-Station-based-Rental-System\src\main\java\team\five\evstationbasedrentalsystem\controller\VehicleController.java
 D:\KI_5\Nhanh3\EV-Station-based-Rental-System\src\main\java\team\five\evstationbasedrentalsystem\repository\RoleRepository.java
 D:\KI_5\Nhanh3\EV-Station-based-Rental-System\src\main\java\team\five\evstationbasedrentalsystem\config\JwtAuthFilter.java

@@ -92,6 +92,16 @@ public class BookingController {
             content = @Content
         ),
         @ApiResponse(
+            responseCode = "409",
+            description = "⚠️ **Conflict** - No vehicles available for requested time/model due to schedule conflicts",
+            content = @Content
+        ),
+        @ApiResponse(
+            responseCode = "503",
+            description = "⏳ **Service Unavailable** - Temporary service issue (e.g., database connectivity)",
+            content = @Content
+        ),
+        @ApiResponse(
             responseCode = "500",
             description = "⚠️ **Server Error** - Unexpected system error during booking creation",
             content = @Content
