@@ -55,10 +55,11 @@ public class SecurityConfig {
             "http://127.0.0.1:3000",
             "http://localhost:5173",  // Vite default port
             "http://127.0.0.1:5173",
-                "https://fe-ridervolt-75766229174a.herokuapp.com",
-                "https://ridervolt.app/",
-                " https://lamonduocdi.vercel.app/"
+            "https://fe-ridervolt-75766229174a.herokuapp.com",
+            "https://ridervolt.app",
+            "https://lamonduocdi.vercel.app"
         ));
+
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"));
         config.setAllowedHeaders(List.of(
             "Authorization",
