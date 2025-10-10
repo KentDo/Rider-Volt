@@ -15,8 +15,9 @@ public interface VehicleRepository extends JpaRepository<Vehicle, Long> {
     // Find vehicles by status
     List<Vehicle> findByStatus(String status);
 
-    // Find vehicles by station ID
-    List<Vehicle> findByStationId(Integer stationId);
+    // ✅ Find vehicles by Station (dựa theo station.stationId)
+    @Query("SELECT v FROM Vehicle v WHERE v.station.stationId = :stationId")
+    List<Vehicle> findByStationId(@Param("stationId") Long stationId);
 
     // Find vehicles by type
     List<Vehicle> findByVehicleType(String vehicleType);
@@ -24,17 +25,17 @@ public interface VehicleRepository extends JpaRepository<Vehicle, Long> {
     // Find active vehicles
     List<Vehicle> findByIsActiveTrue();
 
-    // Get available vehicles at a specific station
-    @Query("SELECT v FROM Vehicle v WHERE v.stationId = :stationId AND v.status = 'AVAILABLE' AND v.isActive = true")
-    List<Vehicle> findAvailableVehiclesByStation(@Param("stationId") Integer stationId);
+    // ✅ Get available vehicles at a specific station (đã sửa v.stationId → v.station.stationId)
+    @Query("SELECT v FROM Vehicle v WHERE v.station.stationId = :stationId AND v.status = 'AVAILABLE' AND v.isActive = true")
+    List<Vehicle> findAvailableVehiclesByStation(@Param("stationId") Long stationId);
 
-    // Find vehicles with low battery - CHANGED: now finds vehicles with battery LESS than threshold
+    // Find vehicles with low battery
     List<Vehicle> findByBatteryLevelLessThanAndIsActiveTrue(Integer batteryLevel);
 
-    // NEW: Find vehicles with high battery - finds vehicles with battery GREATER than or equal to threshold
+    // Find vehicles with high battery
     List<Vehicle> findByBatteryLevelGreaterThanEqualAndIsActiveTrue(Integer batteryLevel);
 
-    // NEW: Find vehicles with price lower than or equal to max price
+    // Find vehicles with price lower than or equal to max price
     List<Vehicle> findByPricePerHourLessThanEqualAndIsActiveTrue(BigDecimal maxPrice);
 
     // Find vehicles by model

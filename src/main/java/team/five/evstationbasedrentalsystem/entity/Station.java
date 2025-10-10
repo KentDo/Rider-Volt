@@ -8,8 +8,10 @@ import java.math.BigDecimal;
 
 @Entity
 @Table(name = "stations")
-@Getter @Setter
+@Getter
+@Setter
 public class Station {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "station_id")
@@ -39,5 +41,10 @@ public class Station {
 
     public enum StationStatus {
         ACTIVE, INACTIVE
+    }
+
+    // ✅ fix: thêm method này để StaffBookingService gọi getStation().getId()
+    public Long getId() {
+        return stationId;
     }
 }

@@ -11,6 +11,8 @@ import java.util.List;
 
 @Repository
 public interface BookingRepository extends JpaRepository<Booking, Long> {
+    List<Booking> findByStationId(Long stationId);
+    List<Booking> findByStationIdAndStatus(Long stationId, String status);
     boolean existsById(long id);
     Booking findById(long id);
 
@@ -41,4 +43,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
            "ORDER BY b.endTime DESC")
     List<Booking> findBookingsEndingBefore(@Param("vehicleId") Long vehicleId,
                                           @Param("beforeDateTime") LocalDateTime beforeDateTime);
+    List<Booking> findByStationId(Long stationId);
+
+    List<Booking> findByStationIdAndStatus(Long stationId, String status);
 }

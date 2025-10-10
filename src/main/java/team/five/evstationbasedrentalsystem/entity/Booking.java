@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import team.five.evstationbasedrentalsystem.enums.BookingStatus;
 
 import java.time.LocalDateTime;
 
@@ -33,6 +34,7 @@ public class Booking {
     @Column(name = "end_time")
     private LocalDateTime endTime;
 
+    // ✅ Trạng thái booking (dùng enum chung trong package enums)
     @Enumerated(EnumType.STRING)
     private BookingStatus status;
 
@@ -46,8 +48,9 @@ public class Booking {
     @Column(name = "booking_time", nullable = false)
     private final LocalDateTime bookingTime = LocalDateTime.now();
 
-    public enum BookingStatus {
-        PENDING, CONFIRMED, CANCELLED
+    // ✅ Cho service gọi booking.getId()
+    public Long getId() {
+        return bookingId;
     }
 
     public enum BookingType {
