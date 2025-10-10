@@ -19,7 +19,7 @@ public class Vehicle {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "vehicle_id")
-    private Long vehicleId;
+    private static Long vehicleId;
 
     @ManyToOne
     @JoinColumn(name = "station_id")
@@ -60,14 +60,17 @@ public class Vehicle {
         booking.setVehicle(null);
     }
 
+
+
     // Enum for status values
     public enum VehicleStatus {
         AVAILABLE,
         RESERVED,
         RENTED,
         MAINTENANCE
+    }
     // ✅ thêm getter tương thích với service
-    public Long getId() {
+    public Long getVehicleId() {
         return vehicleId;
     }
 }
