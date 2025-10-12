@@ -1,5 +1,6 @@
 package team.five.evstationbasedrentalsystem.entity;
 
+import team.five.evstationbasedrentalsystem.enums.VehicleStatus;
 import jakarta.persistence.*;
 import lombok.*;
 import java.math.BigDecimal;
@@ -15,7 +16,7 @@ public class Vehicle {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "vehicle_id")
-    private static Long vehicleId;
+    private Long vehicleId;
 
     @ManyToOne
     @JoinColumn(name = "station_id")
@@ -45,11 +46,5 @@ public class Vehicle {
 
     @OneToMany(mappedBy = "vehicle", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Booking> bookings;
-    // Enum for status values
-    public enum VehicleStatus {
-        AVAILABLE,
-        RESERVED,
-        RENTED,
-        MAINTENANCE
-    }
+
 }

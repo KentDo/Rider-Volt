@@ -22,7 +22,7 @@ public class SwaggerConfig {
 
         return new OpenAPI()
                 .info(new Info()
-                        .title("EV Station-based Rental System API")
+                        .title("Rider Volt API")
                         .description("API documentation for Electric Vehicle Station-based Rental System")
                         .version("v1.0")
                         .contact(new Contact()

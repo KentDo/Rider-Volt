@@ -2,6 +2,7 @@ package team.five.evstationbasedrentalsystem.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import team.five.evstationbasedrentalsystem.enums.UserStatus;
 
 import java.util.List;
 
@@ -29,7 +30,8 @@ public class User {
     private String phone;
 
     @Column
-    private String status = "ACTIVE";
+    @Enumerated(EnumType.STRING)
+    private UserStatus status = UserStatus.ACTIVE;
 
     private String nationalId;      // e.g. CCCD
     private String driverLicense;   // e.g. GPLX

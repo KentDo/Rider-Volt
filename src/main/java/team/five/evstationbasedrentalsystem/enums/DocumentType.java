@@ -1,4 +1,4 @@
-package team.five.evstationbasedrentalsystem.entity;
+package team.five.evstationbasedrentalsystem.enums;
 
 public enum DocumentType {
     ID_CARD,

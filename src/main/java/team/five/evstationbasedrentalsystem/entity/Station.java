@@ -2,7 +2,7 @@ package team.five.evstationbasedrentalsystem.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-
+import team.five.evstationbasedrentalsystem.enums.StationStatus;
 import java.math.BigDecimal;
 
 @Entity
@@ -38,8 +38,4 @@ public class Station {
 
     @Column(name = "is_active")
     private Boolean isActive = true;
-
-    public enum StationStatus {
-        ACTIVE, INACTIVE
-    }
 }

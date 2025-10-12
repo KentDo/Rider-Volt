@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import team.five.evstationbasedrentalsystem.enums.ContractStatus;
 
 import java.time.LocalDateTime;
 @AllArgsConstructor
@@ -50,8 +51,4 @@ public class RentalContract {
     private boolean signedOnPaper = false;
 
     private LocalDateTime signedAt;
-    public enum ContractStatus {
-        PENDING, SIGNED, ACTIVE, COMPLETED, CANCELLED
-    }
-
 }

@@ -3,6 +3,7 @@ package team.five.evstationbasedrentalsystem.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import team.five.evstationbasedrentalsystem.enums.BookingStatus;
+import team.five.evstationbasedrentalsystem.enums.BookingType;
 
 import java.time.LocalDateTime;
 
@@ -45,10 +46,6 @@ public class Booking {
 
     @Column(name = "booking_time", nullable = false)
     private final LocalDateTime bookingTime = LocalDateTime.now();
-
-    public enum BookingType {
-        PRE_BOOKED, ON_SPOT
-    }
 
     public Booking(User user, Vehicle vehicle) {
         this.user = user;
