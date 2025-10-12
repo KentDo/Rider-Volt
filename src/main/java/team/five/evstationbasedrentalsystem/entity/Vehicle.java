@@ -1,28 +1,26 @@
 package team.five.evstationbasedrentalsystem.entity;
 
-import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
 import team.five.evstationbasedrentalsystem.enums.VehicleStatus;
-
+import jakarta.persistence.*;
+import lombok.*;
 import java.math.BigDecimal;
+import java.util.List;
 
 @Entity
 @Table(name = "vehicles")
-@Getter
-@Setter
+@Data
+@EqualsAndHashCode(exclude = {"station", "bookings"})
 @NoArgsConstructor
+@AllArgsConstructor
 public class Vehicle {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "vehicle_id")
-    private Long vehicleId;
+    private Long id;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "station_id")
-    private Station station; // ✅ thay Integer bằng quan hệ ManyToOne để StaffBookingService dùng được
+    private Station station;
 
     @Column(name = "vehicle_type", length = 50)
     private String vehicleType;
@@ -38,7 +36,7 @@ public class Vehicle {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", length = 20)
-    private VehicleStatus status = VehicleStatus.AVAILABLE; // ✅ dùng enum thay vì String
+    private VehicleStatus status = VehicleStatus.AVAILABLE;
 
     @Column(name = "price_per_hour", precision = 10, scale = 2)
     private BigDecimal pricePerHour;
@@ -46,8 +44,6 @@ public class Vehicle {
     @Column(name = "is_active")
     private Boolean isActive = true;
 
-    // ✅ thêm getter tương thích với service
-    public Long getId() {
-        return vehicleId;
-    }
+    @OneToMany(mappedBy = "vehicle", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<Booking> bookings;
 }

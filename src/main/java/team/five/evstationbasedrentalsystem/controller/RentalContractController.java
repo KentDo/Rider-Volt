@@ -3,7 +3,7 @@ package team.five.evstationbasedrentalsystem.controller;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import team.five.evstationbasedrentalsystem.dto.VehicleConditionRequest;
+import team.five.evstationbasedrentalsystem.dto.request.VehicleConditionRequest;
 import team.five.evstationbasedrentalsystem.entity.RentalContract;
 import team.five.evstationbasedrentalsystem.entity.User;
 import team.five.evstationbasedrentalsystem.entity.Vehicle;
@@ -26,7 +26,7 @@ public class RentalContractController {
         user.setId(userId);
 
         Vehicle vehicle = new Vehicle();
-        vehicle.setVehicleId(vehicleId);
+        vehicle.setId(vehicleId);
 
         return ResponseEntity.ok(service.checkIn(bookingId, user, vehicle));
     }

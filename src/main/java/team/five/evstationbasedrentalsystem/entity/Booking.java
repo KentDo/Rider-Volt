@@ -1,64 +1,76 @@
 package team.five.evstationbasedrentalsystem.entity;
 
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import team.five.evstationbasedrentalsystem.enums.BookingStatus;
+import team.five.evstationbasedrentalsystem.enums.BookingType;
 
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "bookings")
-@Getter
-@Setter
+@Data
+@EqualsAndHashCode(exclude = {"user", "vehicle", "station", "billing", "approvedBy"})
 @NoArgsConstructor
+@AllArgsConstructor
 public class Booking {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long bookingId;
+    @Column(name = "booking_id")
+    private Long id;
 
-    @ManyToOne
-    @JoinColumn(name = "user_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
     private User user;
 
-    @ManyToOne
-    @JoinColumn(name = "vehicle_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "vehicle_id")
     private Vehicle vehicle;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "station_id")
     private Station station;
 
-    // ✅ thời gian bắt đầu & kết thúc thuê xe
+    @Column(name = "start_time")
     private LocalDateTime startTime;
+
+    @Column(name = "end_time")
     private LocalDateTime endTime;
 
-    // ✅ thông tin duyệt booking (Staff và thời điểm duyệt)
-    @ManyToOne
-    @JoinColumn(name = "approved_by")
-    private Staff approvedBy;
+    @Enumerated(EnumType.STRING)
+    private BookingStatus status;
 
-    private LocalDateTime approvalTime;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "booking_type")
+    private BookingType bookingType;
 
-    // ✅ Ghi chú và ảnh minh chứng
-    private String note;
-    private String photoUrl;
+    @Column(name = "is_active", nullable = false)
+    private boolean is_active;
 
-    // ✅ Liên kết Billing (1–1)
+    @Column(name = "booking_time", nullable = false)
+    private LocalDateTime bookingTime = LocalDateTime.now();
+
     @OneToOne(mappedBy = "booking", cascade = CascadeType.ALL)
     private Billing billing;
 
-    // ✅ Thời gian tạo booking
-    private LocalDateTime bookingTime = LocalDateTime.now();
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "approved_by")
+    private Staff approvedBy;
 
-    // ✅ Trạng thái booking (dùng enum chung trong package enums)
-    @Enumerated(EnumType.STRING)
-    private BookingStatus status = BookingStatus.PENDING;
+    @Column(name = "approval_time")
+    private LocalDateTime approvalTime;
 
-    // ✅ Cho service gọi booking.getId()
-    public Long getId() {
-        return bookingId;
+    @Column(name = "note")
+    private String note;
+
+    @Column(name = "photo_url")
+    private String photoUrl;
+
+    public Booking(User user, Vehicle vehicle) {
+        this.user = user;
+        this.vehicle = vehicle;
+        this.status = BookingStatus.PENDING;
+        this.bookingType = BookingType.ON_SPOT;
+        this.is_active = true;
     }
 }

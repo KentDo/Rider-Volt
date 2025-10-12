@@ -1,21 +1,22 @@
 package team.five.evstationbasedrentalsystem.entity;
 
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
-
+import lombok.*;
+import team.five.evstationbasedrentalsystem.enums.StationStatus;
 import java.math.BigDecimal;
 
 @Entity
 @Table(name = "stations")
-@Getter
-@Setter
+@Data
+@EqualsAndHashCode(exclude = {"staffInCharge"})
+@NoArgsConstructor
+@AllArgsConstructor
 public class Station {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "station_id")
-    private Long stationId;
+    private Long id;
 
     @Column(name = "station_name", nullable = false, length = 100)
     private String stationName;
@@ -38,13 +39,4 @@ public class Station {
 
     @Column(name = "is_active")
     private Boolean isActive = true;
-
-    public enum StationStatus {
-        ACTIVE, INACTIVE
-    }
-
-    // ✅ fix: thêm method này để StaffBookingService gọi getStation().getId()
-    public Long getId() {
-        return stationId;
-    }
 }

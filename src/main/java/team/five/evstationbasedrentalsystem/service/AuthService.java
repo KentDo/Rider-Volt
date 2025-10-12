@@ -3,7 +3,7 @@ package team.five.evstationbasedrentalsystem.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
-import team.five.evstationbasedrentalsystem.dto.RegisterRequest;
+import team.five.evstationbasedrentalsystem.dto.request.RegisterRequest;
 import team.five.evstationbasedrentalsystem.entity.User;
 import team.five.evstationbasedrentalsystem.repository.UserRepository;
 

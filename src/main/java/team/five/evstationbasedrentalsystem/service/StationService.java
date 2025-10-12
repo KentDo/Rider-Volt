@@ -2,8 +2,7 @@ package team.five.evstationbasedrentalsystem.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import team.five.evstationbasedrentalsystem.dto.StationResponse;
-import team.five.evstationbasedrentalsystem.entity.Station;
+import team.five.evstationbasedrentalsystem.dto.response.StationResponse;
 import team.five.evstationbasedrentalsystem.repository.StationRepository;
 
 import java.util.List;

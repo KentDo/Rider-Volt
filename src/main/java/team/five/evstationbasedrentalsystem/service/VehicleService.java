@@ -2,8 +2,7 @@ package team.five.evstationbasedrentalsystem.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import team.five.evstationbasedrentalsystem.dto.VehicleResponse;
-import team.five.evstationbasedrentalsystem.entity.Vehicle;
+import team.five.evstationbasedrentalsystem.dto.response.VehicleResponse;
 import team.five.evstationbasedrentalsystem.repository.VehicleRepository;
 
 import java.math.BigDecimal;

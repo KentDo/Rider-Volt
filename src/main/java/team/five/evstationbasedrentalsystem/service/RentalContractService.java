@@ -3,11 +3,12 @@ package team.five.evstationbasedrentalsystem.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import team.five.evstationbasedrentalsystem.dto.VehicleConditionRequest;
+import team.five.evstationbasedrentalsystem.dto.request.VehicleConditionRequest;
 import team.five.evstationbasedrentalsystem.entity.Booking;
 import team.five.evstationbasedrentalsystem.entity.RentalContract;
 import team.five.evstationbasedrentalsystem.entity.User;
 import team.five.evstationbasedrentalsystem.entity.Vehicle;
+import team.five.evstationbasedrentalsystem.enums.ContractStatus;
 import team.five.evstationbasedrentalsystem.repository.RentalContractRepository;
 
 import java.time.LocalDateTime;
@@ -30,13 +31,13 @@ public class RentalContractService {
         RentalContract contract = new RentalContract();
 
         Booking booking = new Booking();
-        booking.setBookingId(bookingId);
+        booking.setId(bookingId);
 
         contract.setBooking(booking);
         contract.setUser(user);
         contract.setVehicle(vehicle);
         contract.setStartTime(LocalDateTime.now());
-        contract.setStatus(RentalContract.ContractStatus.PENDING);
+        contract.setStatus(ContractStatus.PENDING);
 
         return contractRepo.save(contract);
     }
@@ -46,7 +47,7 @@ public class RentalContractService {
     public RentalContract confirmCondition(Long id, VehicleConditionRequest req) {
         RentalContract contract = contractRepo.findById(id)
                 .orElseThrow(() -> new RuntimeException("Contract not found"));
-        if (contract.getStatus() == RentalContract.ContractStatus.CANCELLED) {
+        if (contract.getStatus() == ContractStatus.CANCELLED) {
             throw new IllegalStateException("Contract is cancelled");
         }
         contract.setConditionNotes(req.getNotes());
@@ -66,7 +67,7 @@ public class RentalContractService {
                 .orElseThrow(() -> new RuntimeException("Contract not found"));
         contract.setSignedOnPaper(true);
         contract.setSignedAt(LocalDateTime.now());
-        contract.setStatus(RentalContract.ContractStatus.SIGNED);
+        contract.setStatus(ContractStatus.SIGNED);
         return contractRepo.save(contract);
     }
 
@@ -75,7 +76,7 @@ public class RentalContractService {
     public RentalContract handover(Long id) {
         RentalContract contract = contractRepo.findById(id)
                 .orElseThrow(() -> new RuntimeException("Contract not found"));
-        contract.setStatus(RentalContract.ContractStatus.ACTIVE);
+        contract.setStatus(ContractStatus.ACTIVE);
         return contractRepo.save(contract);
     }
 }

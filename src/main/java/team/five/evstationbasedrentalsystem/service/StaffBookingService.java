@@ -65,6 +65,7 @@ public class StaffBookingService {
         // Update booking details
         booking.setStatus(newStatus);
         booking.setApprovedBy(staff);
+
         booking.setApprovalTime(LocalDateTime.now());
         booking.setNote(request.getNote());
         booking.setPhotoUrl(request.getPhotoUrl());

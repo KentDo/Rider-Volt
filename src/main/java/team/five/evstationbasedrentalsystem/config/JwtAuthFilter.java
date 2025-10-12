@@ -15,31 +15,38 @@ import team.five.evstationbasedrentalsystem.entity.User;
 import team.five.evstationbasedrentalsystem.repository.UserRepository;
 import team.five.evstationbasedrentalsystem.security.CustomUserPrincipal;
 import team.five.evstationbasedrentalsystem.util.JwtUtil;
+import org.springframework.util.AntPathMatcher;
 
 import java.io.IOException;
+import java.util.List;
 
 @Component
-@RequiredArgsConstructor
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
-    private final UserRepository userRepository; // thêm repo để load user từ DB
+    private final UserRepository userRepository;
+    private final AppProperties appProperties;
+    private final AntPathMatcher pathMatcher = new AntPathMatcher();
+
+    // Constructor injection instead of @RequiredArgsConstructor
+    public JwtAuthFilter(JwtUtil jwtUtil, UserRepository userRepository, AppProperties appProperties) {
+        this.jwtUtil = jwtUtil;
+        this.userRepository = userRepository;
+        this.appProperties = appProperties;
+    }
 
     @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String path = request.getRequestURI();
+        return appProperties.getSecurity().getPermitAllEndpoints().stream()
+                .anyMatch(pattern -> pathMatcher.match(pattern, path));
+    }
 
+    @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain chain)
             throws ServletException, IOException {
-
-        String requestPath = request.getRequestURI();
-        if (requestPath.startsWith("/api/vehicles") ||
-                requestPath.equals("/api/register") ||
-                requestPath.equals("/api/login") ||
-                requestPath.equals("/api/refresh")) {
-            chain.doFilter(request, response);
-            return;
-        }
 
         String header = request.getHeader("Authorization");
         if (header != null && header.startsWith("Bearer ")) {
@@ -73,5 +80,4 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         chain.doFilter(request, response);
     }
-
 }
