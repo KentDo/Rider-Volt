@@ -12,7 +12,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/staff")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*", allowedHeaders = "*")
+
 public class StaffBookingController {
 
     private final StaffBookingService staffBookingService;
