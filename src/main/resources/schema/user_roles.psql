@@ -1,0 +1,22 @@
+create table public.user_roles
+(
+    user_id    integer not null
+        references public.users,
+    role_id    integer not null
+        references public.roles,
+    is_active  boolean default true,
+    updated_at timestamp,
+    primary key (user_id, role_id),
+    constraint unique_user_role
+        unique (user_id, role_id)
+);
+
+alter table public.user_roles
+    owner to postgres;
+
+grant delete, insert, references, select, trigger, truncate, update on public.user_roles to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.user_roles to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.user_roles to service_role;
+

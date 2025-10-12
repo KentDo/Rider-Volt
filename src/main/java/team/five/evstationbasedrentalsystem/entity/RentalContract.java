@@ -1,8 +1,15 @@
 package team.five.evstationbasedrentalsystem.entity;
 
 import jakarta.persistence.*;
-import java.time.LocalDateTime;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
+@AllArgsConstructor
+@NoArgsConstructor
+@Data
+@Lombok
 @Entity
 @Table(name = "rental_contracts")
 public class RentalContract {
@@ -48,8 +55,7 @@ public class RentalContract {
         PENDING, SIGNED, ACTIVE, COMPLETED, CANCELLED
     }
 
-    public RentalContract() {
-    }
+
 
     public RentalContract(Long contractId, Booking booking, User user, Vehicle vehicle, User staff, LocalDateTime startTime, LocalDateTime endTime, Double totalCost, ContractStatus status) {
         this.contractId = contractId;

@@ -8,6 +8,7 @@ import java.util.List;
 
 @Entity
 @Table(name = "users")
+
 @Getter @Setter
 public class User {
     @Id
