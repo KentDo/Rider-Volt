@@ -1,18 +1,14 @@
 package team.five.evstationbasedrentalsystem.entity;
 
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import team.five.evstationbasedrentalsystem.enums.VehicleStatus;
-
+import lombok.*;
 import java.math.BigDecimal;
 import java.util.List;
 
 @Entity
 @Table(name = "vehicles")
-@Getter
-@Setter
+@Data
+@AllArgsConstructor
 @NoArgsConstructor
 public class Vehicle {
 
@@ -49,28 +45,11 @@ public class Vehicle {
 
     @OneToMany(mappedBy = "vehicle", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Booking> bookings;
-
-    public void addBooking(Booking booking) {
-        this.bookings.add(booking);
-        booking.setVehicle(this);
-    }
-
-    public void removeBooking(Booking booking) {
-        this.bookings.remove(booking);
-        booking.setVehicle(null);
-    }
-
-
-
     // Enum for status values
     public enum VehicleStatus {
         AVAILABLE,
         RESERVED,
         RENTED,
         MAINTENANCE
-    }
-    // ✅ thêm getter tương thích với service
-    public Long getVehicleId() {
-        return vehicleId;
     }
 }

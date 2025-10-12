@@ -6,7 +6,7 @@
   </component>
   <component name="DBNavigator.Project.DataEditorManager">
     <record-view-column-sorting-type value="BY_INDEX" />
-    <value-preview-text-wrapping value="true" />
+    <value-preview-text-wrapping value="false" />
     <value-preview-pinned value="false" />
   </component>
   <component name="DBNavigator.Project.DatabaseAssistantManager">
@@ -23,13 +23,13 @@
     <open-files />
   </component>
   <component name="DBNavigator.Project.FileConnectionMappingManager">
-    <mapping file-url="file://$PROJECT_DIR$/src/main/resources/schema/roles.psql" connection-id="virtual-postgres-connection" session-id="" current-schema="" />
-    <mapping file-url="file://$PROJECT_DIR$/src/main/resources/schema/bookings.psql" connection-id="virtual-postgres-connection" session-id="" current-schema="" />
-    <mapping file-url="file://$PROJECT_DIR$/src/main/resources/schema/vehicles.psql" connection-id="virtual-postgres-connection" session-id="" current-schema="" />
-    <mapping file-url="file://$PROJECT_DIR$/src/main/resources/schema/user_roles.psql" connection-id="virtual-postgres-connection" session-id="" current-schema="" />
-    <mapping file-url="file://$PROJECT_DIR$/src/main/resources/schema/stations.psql" connection-id="virtual-postgres-connection" session-id="" current-schema="" />
-    <mapping file-url="file://$PROJECT_DIR$/src/main/resources/schema/refresh_tokens.psql" connection-id="virtual-postgres-connection" session-id="" current-schema="" />
-    <mapping file-url="file://$PROJECT_DIR$/src/main/resources/schema/users.psql" connection-id="virtual-postgres-connection" session-id="" current-schema="" />
+    <mapping file-url="file://$PROJECT_DIR$/src/main/resources/schema/roles.psql" connection-id="virtual-postgres-connection" session-id="MAIN" current-schema="" />
+    <mapping file-url="file://$PROJECT_DIR$/src/main/resources/schema/bookings.psql" connection-id="virtual-postgres-connection" session-id="MAIN" current-schema="" />
+    <mapping file-url="file://$PROJECT_DIR$/src/main/resources/schema/vehicles.psql" connection-id="virtual-postgres-connection" session-id="MAIN" current-schema="" />
+    <mapping file-url="file://$PROJECT_DIR$/src/main/resources/schema/user_roles.psql" connection-id="virtual-postgres-connection" session-id="MAIN" current-schema="" />
+    <mapping file-url="file://$PROJECT_DIR$/src/main/resources/schema/stations.psql" connection-id="virtual-postgres-connection" session-id="MAIN" current-schema="" />
+    <mapping file-url="file://$PROJECT_DIR$/src/main/resources/schema/refresh_tokens.psql" connection-id="virtual-postgres-connection" session-id="MAIN" current-schema="" />
+    <mapping file-url="file://$PROJECT_DIR$/src/main/resources/schema/users.psql" connection-id="virtual-postgres-connection" session-id="MAIN" current-schema="" />
   </component>
   <component name="DBNavigator.Project.Settings">
     <connections />

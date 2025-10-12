@@ -1,9 +1,16 @@
 package team.five.evstationbasedrentalsystem.entity;
 
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 import java.time.OffsetDateTime;
 
 @Entity
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 @Table(name = "user_documents")
 public class UserDocument {
     @Id
@@ -29,61 +36,5 @@ public class UserDocument {
 
     @Column(name = "verified_at")
     private OffsetDateTime verifiedAt;
-
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public User getUser() {
-        return user;
-    }
-
-    public void setUser(User user) {
-        this.user = user;
-    }
-
-    public DocumentType getDocumentType() {
-        return documentType;
-    }
-
-    public void setDocumentType(DocumentType documentType) {
-        this.documentType = documentType;
-    }
-
-    public String getDocumentUrl() {
-        return documentUrl;
-    }
-
-    public void setDocumentUrl(String documentUrl) {
-        this.documentUrl = documentUrl;
-    }
-
-    public OffsetDateTime getUploadedAt() {
-        return uploadedAt;
-    }
-
-    public void setUploadedAt(OffsetDateTime uploadedAt) {
-        this.uploadedAt = uploadedAt;
-    }
-
-    public String getVerifiedBy() {
-        return verifiedBy;
-    }
-
-    public void setVerifiedBy(String verifiedBy) {
-        this.verifiedBy = verifiedBy;
-    }
-
-    public OffsetDateTime getVerifiedAt() {
-        return verifiedAt;
-    }
-
-    public void setVerifiedAt(OffsetDateTime verifiedAt) {
-        this.verifiedAt = verifiedAt;
-    }
 }
 

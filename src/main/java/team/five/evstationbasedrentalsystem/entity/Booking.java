@@ -1,18 +1,16 @@
 package team.five.evstationbasedrentalsystem.entity;
 
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import team.five.evstationbasedrentalsystem.enums.BookingStatus;
 
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "bookings")
-@Getter
-@Setter
+@AllArgsConstructor
 @NoArgsConstructor
+@Data
 public class Booking {
 
     @Id
@@ -47,11 +45,6 @@ public class Booking {
 
     @Column(name = "booking_time", nullable = false)
     private final LocalDateTime bookingTime = LocalDateTime.now();
-
-    // ✅ Cho service gọi booking.getId()
-    public Long getId() {
-        return bookingId;
-    }
 
     public enum BookingType {
         PRE_BOOKED, ON_SPOT
