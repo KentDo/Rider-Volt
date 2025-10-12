@@ -55,10 +55,10 @@ public class ValidBookingTimeValidator implements ConstraintValidator<ValidBooki
             isValid = false;
         }
 
-        // Rule 4: Maximum advance booking is 2 weeks
+        // Rule 4: Maximum advance booking is 2 weeks (14 days)
         Duration advanceBookingDuration = Duration.between(now, startTime);
         long advanceDays = advanceBookingDuration.toDays();
-        if (advanceDays > 30) {
+        if (advanceDays > 14) {
             context.buildConstraintViolationWithTemplate("Cannot book more than 2 weeks in advance")
                     .addPropertyNode("startTime")
                     .addConstraintViolation();

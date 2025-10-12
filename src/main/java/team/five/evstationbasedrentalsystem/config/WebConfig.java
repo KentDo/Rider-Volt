@@ -13,4 +13,5 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addResourceHandler("/static/documents/**")
                 .addResourceLocations("file:uploads/documents/");
     }
+
 }
