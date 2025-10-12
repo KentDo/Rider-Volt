@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<project version="4">
-  <component name="DataSourcePerFileMappings">
-    <file url="file://$PROJECT_DIR$/src/main/resources/schema/roles.psql" value="c5ffdeff-604c-49fe-bc94-90e7c0b16172" />
-    <file url="file://$PROJECT_DIR$/src/main/resources/schema/users.psql" value="c5ffdeff-604c-49fe-bc94-90e7c0b16172" />
-  </component>
-</project>

@@ -13,13 +13,16 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import java.util.List;
-
 @Configuration
-@RequiredArgsConstructor
 public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
+    private final AppProperties appProperties;
+
+    public SecurityConfig(JwtAuthFilter jwtAuthFilter, AppProperties appProperties) {
+        this.jwtAuthFilter = jwtAuthFilter;
+        this.appProperties = appProperties;
+    }
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -30,23 +33,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Cho phép tất cả các yêu cầu OPTIONS (preflight CORS)
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        // Swagger UI và API docs endpoints
-                        .requestMatchers(
-                            "/",
-                            "/error",
-                            "/v3/api-docs/**",
-                            "/v3/api-docs.yaml",
-                            "/swagger-ui/**",
-                            "/swagger-ui.html",
-                            "/swagger-resources/**",
-                            "/swagger-resources",
-                            "/webjars/**",
-                            "/favicon.ico"
-                        ).permitAll()
-                        // API endpoints công khai
-                        .requestMatchers("/api/register", "/api/login", "/api/refresh").permitAll()
-                        .requestMatchers("/api/vehicles", "/api/vehicles/**").permitAll()
-                        .requestMatchers("/api/stations", "/api/stations/**").permitAll()
+                        // Configure endpoints that don't require authentication from app properties
+                        .requestMatchers(appProperties.getSecurity().getPermitAllEndpoints().toArray(new String[0])).permitAll()
                         // API endpoints yêu cầu xác thực
                         .requestMatchers("/api/booking", "/api/booking/**").hasRole("USER")
                         .requestMatchers("/api/contracts/**").hasRole("USER")
@@ -58,40 +46,15 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // ✅ Bean cấu hình CORS
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of(
-            "http://localhost:8080",
-            "http://localhost:3000",
-            "http://127.0.0.1:8080",
-            "http://127.0.0.1:3000",
-            "http://localhost:5173",  // Vite default port
-            "http://127.0.0.1:5173",
-            "https://fe-ridervolt-75766229174a.herokuapp.com",
-            "https://ridervolt.app",
-            "https://lamonduocdi.vercel.app"
-        ));
-
-        config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"));
-        config.setAllowedHeaders(List.of(
-            "Authorization",
-            "Content-Type",
-            "X-Requested-With",
-            "Accept",
-            "Origin",
-            "Access-Control-Request-Method",
-            "Access-Control-Request-Headers"
-        ));
-        config.setExposedHeaders(List.of(
-            "Authorization",
-            "Content-Type",
-            "Access-Control-Allow-Origin",
-            "Access-Control-Allow-Credentials"
-        ));
+        config.setAllowedOrigins(appProperties.getCors().getAllowedOrigins());
+        config.setAllowedMethods(appProperties.getCors().getAllowedMethods());
+        config.setAllowedHeaders(appProperties.getCors().getAllowedHeaders());
+        config.setExposedHeaders(appProperties.getCors().getExposedHeaders());
         config.setAllowCredentials(true);
-        config.setMaxAge(3600L); // 1 hour
+        config.setMaxAge(appProperties.getCors().getMaxAge());
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);

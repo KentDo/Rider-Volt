@@ -21,32 +21,24 @@ import java.io.IOException;
 import java.util.List;
 
 @Component
-@RequiredArgsConstructor
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
     private final UserRepository userRepository;
+    private final AppProperties appProperties;
     private final AntPathMatcher pathMatcher = new AntPathMatcher();
 
-    // Danh sách các URL patterns được miễn JWT authentication
-    private final List<String> excludedPaths = List.of(
-            "/swagger-ui/**",
-            "/v3/api-docs/**",
-            "/swagger-resources/**",
-            "/webjars/**",
-            "/swagger-ui.html",
-            "/favicon.ico",
-            "/api/register",
-            "/api/login",
-            "/api/refresh",
-            "/api/vehicles/**",
-            "/api/stations/**"
-    );
+    // Constructor injection instead of @RequiredArgsConstructor
+    public JwtAuthFilter(JwtUtil jwtUtil, UserRepository userRepository, AppProperties appProperties) {
+        this.jwtUtil = jwtUtil;
+        this.userRepository = userRepository;
+        this.appProperties = appProperties;
+    }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
-        return excludedPaths.stream()
+        return appProperties.getSecurity().getPermitAllEndpoints().stream()
                 .anyMatch(pattern -> pathMatcher.match(pattern, path));
     }
 
@@ -88,5 +80,4 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         chain.doFilter(request, response);
     }
-
 }
