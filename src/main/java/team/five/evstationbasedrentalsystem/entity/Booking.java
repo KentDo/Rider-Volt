@@ -9,23 +9,27 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "bookings")
-@AllArgsConstructor
-@NoArgsConstructor
 @Data
+@EqualsAndHashCode(exclude = {"user", "vehicle", "station", "billing", "approvedBy"})
+@NoArgsConstructor
+@AllArgsConstructor
 public class Booking {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "booking_id")
-    private Long bookingId;
+    private Long id;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
     private User user;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "vehicle_id")
     private Vehicle vehicle;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "station_id")
+    private Station station;
 
     @Column(name = "start_time")
     private LocalDateTime startTime;
@@ -33,7 +37,6 @@ public class Booking {
     @Column(name = "end_time")
     private LocalDateTime endTime;
 
-    // ✅ Trạng thái booking (dùng enum chung trong package enums)
     @Enumerated(EnumType.STRING)
     private BookingStatus status;
 
@@ -45,7 +48,23 @@ public class Booking {
     private boolean is_active;
 
     @Column(name = "booking_time", nullable = false)
-    private final LocalDateTime bookingTime = LocalDateTime.now();
+    private LocalDateTime bookingTime = LocalDateTime.now();
+
+    @OneToOne(mappedBy = "booking", cascade = CascadeType.ALL)
+    private Billing billing;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "approved_by")
+    private Staff approvedBy;
+
+    @Column(name = "approval_time")
+    private LocalDateTime approvalTime;
+
+    @Column(name = "note")
+    private String note;
+
+    @Column(name = "photo_url")
+    private String photoUrl;
 
     public Booking(User user, Vehicle vehicle) {
         this.user = user;

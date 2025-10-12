@@ -31,10 +31,10 @@ public class BookingResponse {
 
     // Constructor to convert from Booking entity
     public BookingResponse(Booking booking) {
-        this.bookingId = booking.getBookingId();
+        this.bookingId = booking.getId();
         this.userId = booking.getUser().getId();
         this.userName = booking.getUser().getFullName();
-        this.vehicleId = booking.getVehicle().getVehicleId();
+        this.vehicleId = booking.getVehicle().getId();
         this.vehicleModel = booking.getVehicle().getModel();
         this.vehicleLicensePlate = booking.getVehicle().getLicensePlate();
         this.startTime = booking.getStartTime();

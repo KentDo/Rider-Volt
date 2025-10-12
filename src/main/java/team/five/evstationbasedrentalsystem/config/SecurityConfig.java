@@ -25,18 +25,32 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
-                .cors(cors -> cors.configurationSource(corsConfigurationSource())) // ✅ cách mới
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // Cho phép tất cả các yêu cầu OPTIONS (preflight CORS)
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        // Swagger UI và API docs endpoints
+                        .requestMatchers(
+                            "/",
+                            "/error",
+                            "/v3/api-docs/**",
+                            "/v3/api-docs.yaml",
+                            "/swagger-ui/**",
+                            "/swagger-ui.html",
+                            "/swagger-resources/**",
+                            "/swagger-resources",
+                            "/webjars/**",
+                            "/favicon.ico"
+                        ).permitAll()
+                        // API endpoints công khai
                         .requestMatchers("/api/register", "/api/login", "/api/refresh").permitAll()
                         .requestMatchers("/api/vehicles", "/api/vehicles/**").permitAll()
-                        .requestMatchers("/api/stations", "/api/stations/**").permitAll() // Allow public access to stations
-                        .requestMatchers("/api/booking").hasRole("USER") // Require authentication for booking
-                        // Swagger UI endpoints
-                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
-                                "/swagger-resources/**", "/webjars/**", "/swagger-ui/index.html").permitAll()
+                        .requestMatchers("/api/stations", "/api/stations/**").permitAll()
+                        // API endpoints yêu cầu xác thực
+                        .requestMatchers("/api/booking", "/api/booking/**").hasRole("USER")
                         .requestMatchers("/api/contracts/**").hasRole("USER")
+                        // Tất cả yêu cầu khác cần xác thực
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);

@@ -7,15 +7,16 @@ import java.math.BigDecimal;
 
 @Entity
 @Table(name = "stations")
+@Data
+@EqualsAndHashCode(exclude = {"staffInCharge"})
 @NoArgsConstructor
 @AllArgsConstructor
-@Data
 public class Station {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "station_id")
-    private Long stationId;
+    private Long id;
 
     @Column(name = "station_name", nullable = false, length = 100)
     private String stationName;

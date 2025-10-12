@@ -5,6 +5,8 @@ import org.springframework.stereotype.Service;
 import team.five.evstationbasedrentalsystem.entity.Booking;
 import team.five.evstationbasedrentalsystem.entity.User;
 import team.five.evstationbasedrentalsystem.entity.Vehicle;
+import team.five.evstationbasedrentalsystem.enums.BookingStatus;
+import team.five.evstationbasedrentalsystem.enums.BookingType;
 import team.five.evstationbasedrentalsystem.exception.ConflictException;
 import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
 import team.five.evstationbasedrentalsystem.repository.BookingRepository;
@@ -43,7 +45,7 @@ public class BookingService {
         // 3. Find a vehicle that doesn't have overlapping bookings
         Vehicle selectedVehicle = null;
         for (Vehicle vehicle : availableVehicles) {
-            if (isVehicleAvailableForTimeSlot(vehicle.getVehicleId(), startTime, endTime)) {
+            if (isVehicleAvailableForTimeSlot(vehicle.getId(), startTime, endTime)) {
                 selectedVehicle = vehicle;
                 break;
             }
@@ -59,8 +61,8 @@ public class BookingService {
         booking.setVehicle(selectedVehicle);
         booking.setStartTime(startTime);
         booking.setEndTime(endTime);
-        booking.setStatus(Booking.BookingStatus.PENDING);
-        booking.setBookingType(Booking.BookingType.ON_SPOT);
+        booking.setStatus(BookingStatus.PENDING);
+        booking.setBookingType(BookingType.ON_SPOT);
         booking.set_active(true);
 
         return bookingRepository.save(booking);

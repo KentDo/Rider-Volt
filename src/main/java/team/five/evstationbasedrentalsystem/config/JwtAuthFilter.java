@@ -15,31 +15,46 @@ import team.five.evstationbasedrentalsystem.entity.User;
 import team.five.evstationbasedrentalsystem.repository.UserRepository;
 import team.five.evstationbasedrentalsystem.security.CustomUserPrincipal;
 import team.five.evstationbasedrentalsystem.util.JwtUtil;
+import org.springframework.util.AntPathMatcher;
 
 import java.io.IOException;
+import java.util.List;
 
 @Component
 @RequiredArgsConstructor
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
-    private final UserRepository userRepository; // thêm repo để load user từ DB
+    private final UserRepository userRepository;
+    private final AntPathMatcher pathMatcher = new AntPathMatcher();
+
+    // Danh sách các URL patterns được miễn JWT authentication
+    private final List<String> excludedPaths = List.of(
+            "/swagger-ui/**",
+            "/v3/api-docs/**",
+            "/swagger-resources/**",
+            "/webjars/**",
+            "/swagger-ui.html",
+            "/favicon.ico",
+            "/api/register",
+            "/api/login",
+            "/api/refresh",
+            "/api/vehicles/**",
+            "/api/stations/**"
+    );
 
     @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String path = request.getRequestURI();
+        return excludedPaths.stream()
+                .anyMatch(pattern -> pathMatcher.match(pattern, path));
+    }
 
+    @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain chain)
             throws ServletException, IOException {
-
-        String requestPath = request.getRequestURI();
-        if (requestPath.startsWith("/api/vehicles") ||
-                requestPath.equals("/api/register") ||
-                requestPath.equals("/api/login") ||
-                requestPath.equals("/api/refresh")) {
-            chain.doFilter(request, response);
-            return;
-        }
 
         String header = request.getHeader("Authorization");
         if (header != null && header.startsWith("Bearer ")) {

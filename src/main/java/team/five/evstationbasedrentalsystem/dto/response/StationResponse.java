@@ -19,7 +19,7 @@ public class StationResponse {
     private Boolean isActive;
 
     public StationResponse(Station station) {
-        this.stationId = station.getStationId();
+        this.stationId = station.getId();
         this.stationName = station.getStationName();
         this.address = station.getAddress();
         this.latitude = station.getLatitude();

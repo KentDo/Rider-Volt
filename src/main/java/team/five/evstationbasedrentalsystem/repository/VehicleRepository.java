@@ -16,7 +16,7 @@ public interface VehicleRepository extends JpaRepository<Vehicle, Long> {
     List<Vehicle> findByStatus(String status);
 
     // ✅ Find vehicles by Station (dựa theo station.stationId)
-    @Query("SELECT v FROM Vehicle v WHERE v.station.stationId = :stationId")
+    @Query("SELECT v FROM Vehicle v WHERE v.station.id = :stationId")
     List<Vehicle> findByStationId(@Param("stationId") Long stationId);
 
     // Find vehicles by type
@@ -26,7 +26,7 @@ public interface VehicleRepository extends JpaRepository<Vehicle, Long> {
     List<Vehicle> findByIsActiveTrue();
 
     // ✅ Get available vehicles at a specific station (đã sửa v.stationId → v.station.stationId)
-    @Query("SELECT v FROM Vehicle v WHERE v.station.stationId = :stationId AND v.status = 'AVAILABLE' AND v.isActive = true")
+    @Query("SELECT v FROM Vehicle v WHERE v.station.id = :stationId AND v.status = 'AVAILABLE' AND v.isActive = true")
     List<Vehicle> findAvailableVehiclesByStation(@Param("stationId") Long stationId);
 
     // Find vehicles with low battery

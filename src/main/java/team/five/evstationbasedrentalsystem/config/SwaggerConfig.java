@@ -22,7 +22,7 @@ public class SwaggerConfig {
 
         return new OpenAPI()
                 .info(new Info()
-                        .title("Rider Volt API")
+                        .title("EV Station-based Rental System API")
                         .description("API documentation for Electric Vehicle Station-based Rental System")
                         .version("v1.0")
                         .contact(new Contact()
@@ -39,7 +39,9 @@ public class SwaggerConfig {
                                         .bearerFormat("JWT")
                         )
                 )
-                .addSecurityItem(new SecurityRequirement().addList(securitySchemeName))
+                // Không bắt buộc áp dụng security cho tất cả các endpoints
+                // Các controllers sẽ tự quy định endpoints nào yêu cầu JWT authentication
+                // .addSecurityItem(new SecurityRequirement().addList(securitySchemeName))
                 .servers(List.of(
                         new Server()
                                 .url("https://backend.ridervolt.app")

@@ -19,7 +19,7 @@ public class VehicleResponse {
     private Boolean isActive;
 
     public VehicleResponse(Vehicle vehicle) {
-        this.vehicleId = vehicle.getVehicleId();
+        this.vehicleId = vehicle.getId();
         this.stationId = vehicle.getStation() != null ? vehicle.getStation().getId() : null;  // ✅ fix type mismatch
         this.vehicleType = vehicle.getVehicleType();
         this.model = vehicle.getModel();

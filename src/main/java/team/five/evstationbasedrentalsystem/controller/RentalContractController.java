@@ -26,7 +26,7 @@ public class RentalContractController {
         user.setId(userId);
 
         Vehicle vehicle = new Vehicle();
-        vehicle.setVehicleId(vehicleId);
+        vehicle.setId(vehicleId);
 
         return ResponseEntity.ok(service.checkIn(bookingId, user, vehicle));
     }
