@@ -18,7 +18,6 @@ import team.five.evstationbasedrentalsystem.service.BookingService;
 
 @RequestMapping("/api")
 @RestController
-@CrossOrigin(origins = "*")
 @Tag(name = "Booking", description = "Booking management APIs")
 public class BookingController {
     @Autowired
