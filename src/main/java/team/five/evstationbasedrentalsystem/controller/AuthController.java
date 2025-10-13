@@ -21,6 +21,7 @@ import team.five.evstationbasedrentalsystem.util.JwtUtil;
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor
+@Tag(name = "Authentication", description = "APIs for user authentication and authorization")
 public class AuthController {
 
     private final AuthService authService;
