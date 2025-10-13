@@ -22,7 +22,6 @@ import team.five.evstationbasedrentalsystem.util.JwtUtil;
 @RequestMapping("/api")
 @RequiredArgsConstructor
 @CrossOrigin(origins="*")
-@Tag(name = "Authentication", description = "APIs for user authentication and authorization")
 public class AuthController {
 
     private final AuthService authService;
