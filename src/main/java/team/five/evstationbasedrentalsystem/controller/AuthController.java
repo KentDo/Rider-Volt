@@ -21,7 +21,6 @@ import team.five.evstationbasedrentalsystem.util.JwtUtil;
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor
-@CrossOrigin(origins="*")
 public class AuthController {
 
     private final AuthService authService;
