@@ -42,6 +42,13 @@ public class User {
     @Column(name = "avatar_filename")
     private String avatarPublicId;  // Cloudinary public ID or stored filename
 
+    // NEW: URL ảnh CCCD/CMND và GPLX
+    @Column(name = "national_id_image", length = 500)
+    private String nationalIdImageUrl;
+
+    @Column(name = "driver_license_image", length = 500)
+    private String driverLicenseImageUrl;
+
     private boolean emailVerified = false;
 
     @Version

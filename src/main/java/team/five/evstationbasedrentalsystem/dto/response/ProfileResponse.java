@@ -8,6 +8,8 @@ public class ProfileResponse {
     private String nationalId;
     private String driverLicense;
     private String avatarUrl; // full URL for frontend
+    private String nationalIdImageUrl;      // NEW
+    private String driverLicenseImageUrl;   // NEW
     private boolean emailVerified;
     // constructors/getters/setters
 
@@ -71,6 +73,22 @@ public class ProfileResponse {
         this.avatarUrl = avatarUrl;
     }
 
+    public String getNationalIdImageUrl() {
+        return nationalIdImageUrl;
+    }
+
+    public void setNationalIdImageUrl(String nationalIdImageUrl) {
+        this.nationalIdImageUrl = nationalIdImageUrl;
+    }
+
+    public String getDriverLicenseImageUrl() {
+        return driverLicenseImageUrl;
+    }
+
+    public void setDriverLicenseImageUrl(String driverLicenseImageUrl) {
+        this.driverLicenseImageUrl = driverLicenseImageUrl;
+    }
+
     public boolean isEmailVerified() {
         return emailVerified;
     }
@@ -79,7 +97,7 @@ public class ProfileResponse {
         this.emailVerified = emailVerified;
     }
 
-    public ProfileResponse(Long id, String fullName, String email, String phone, String nationalId, String driverLicense, String avatarUrl, boolean emailVerified) {
+    public ProfileResponse(Long id, String fullName, String email, String phone, String nationalId, String driverLicense, String avatarUrl, String nationalIdImageUrl, String driverLicenseImageUrl, boolean emailVerified) {
         this.id = id;
         this.fullName = fullName;
         this.email = email;
@@ -87,8 +105,8 @@ public class ProfileResponse {
         this.nationalId = nationalId;
         this.driverLicense = driverLicense;
         this.avatarUrl = avatarUrl;
+        this.nationalIdImageUrl = nationalIdImageUrl;
+        this.driverLicenseImageUrl = driverLicenseImageUrl;
         this.emailVerified = emailVerified;
-
-
     }
 }

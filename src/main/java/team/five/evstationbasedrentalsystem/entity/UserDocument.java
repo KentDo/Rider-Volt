@@ -26,8 +26,9 @@ public class UserDocument {
     @Column(name = "document_type", nullable = false, length = 50)
     private DocumentType documentType;
 
-    @Column(name = "document_url", nullable = false, length = 512)
-    private String documentUrl;
+    // renamed: document_url -> document_image_url (length 500)
+    @Column(name = "document_image_url", nullable = false, length = 500)
+    private String documentImageUrl;
 
     @Column(name = "uploaded_at", nullable = false)
     private OffsetDateTime uploadedAt;
@@ -38,4 +39,3 @@ public class UserDocument {
     @Column(name = "verified_at")
     private OffsetDateTime verifiedAt;
 }
-
