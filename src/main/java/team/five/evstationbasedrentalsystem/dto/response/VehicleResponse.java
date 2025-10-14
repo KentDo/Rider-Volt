@@ -19,6 +19,10 @@ public class VehicleResponse {
     private Boolean isActive;
     private BigDecimal pricePerDay;
     private String imageUrl;
+    private String stationName;
+    private String stationAddress;
+    private BigDecimal stationLatitude;
+    private BigDecimal stationLongitude;
 
     public VehicleResponse(Vehicle vehicle) {
         this.vehicleId = vehicle.getId();
@@ -32,5 +36,11 @@ public class VehicleResponse {
         this.isActive = vehicle.getIsActive();
         this.pricePerDay = vehicle.getPricePerDay();
         this.imageUrl = vehicle.getPhotoUrl();
+        if (vehicle.getStation() != null) {
+            this.stationName = vehicle.getStation().getStationName();
+            this.stationAddress = vehicle.getStation().getAddress();
+            this.stationLatitude = vehicle.getStation().getLatitude();
+            this.stationLongitude = vehicle.getStation().getLongitude();
+        }
     }
 }
