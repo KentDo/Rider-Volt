@@ -33,11 +33,14 @@ public class Vehicle {
     @Column(name = "status", length = 20)
     private String status = "AVAILABLE";
 
-    @Column(name = "price_per_hour", precision = 10, scale = 2)
-    private BigDecimal pricePerHour;
+    @Column(name = "price_per_day", precision = 10, scale = 2)
+    private BigDecimal pricePerDay;
 
     @Column(name = "is_active")
     private Boolean isActive = true;
+
+    @Column(name = "photo_url")
+    private String photoUrl;
 
     @OneToMany(mappedBy = "vehicle", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Booking> bookings;

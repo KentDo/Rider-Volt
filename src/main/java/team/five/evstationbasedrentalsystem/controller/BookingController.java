@@ -25,44 +25,79 @@ public class BookingController {
     private BookingService bookingService;
 
     @Operation(
-        summary = "Create a new booking by vehicle model",
-        description = "Creates a new vehicle booking for a user by specifying the vehicle model. " +
-                     "The system will automatically find and assign an available vehicle of the requested model. " +
-                     "Requires user authentication. " +
-                     "\n\n**BUSINESS RULES & VALIDATION:**\n" +
-                     "**Time Constraints:**\n" +
-                     "• Minimum booking duration: 8 hours\n" +
-                     "• Maximum advance booking: 2 weeks (14 days) from current time\n" +
-                     "• Start time cannot be in the past (5-minute buffer allowed for processing)\n" +
-                     "• End time must be after start time\n" +
-                     "\n**Vehicle Selection & Availability:**\n" +
-                     "• System automatically finds available vehicles matching the specified model\n" +
-                     "• Only vehicles with status 'AVAILABLE' are considered\n" +
-                     "• Vehicle must not have overlapping bookings during requested time period\n" +
-                     "• 1-day buffer is enforced between consecutive bookings for maintenance\n" +
-                     "• Short-term bookings can be accommodated before existing long-term bookings if there's sufficient buffer\n" +
-                     "\n**User & Data Validation:**\n" +
-                     "• User ID must exist in the system\n" +
-                     "• Vehicle model must be specified (exact model name required)\n" +
-                     "• All required fields must be provided\n" +
-                     "\n**Booking Process:**\n" +
-                     "• System searches for vehicles of the specified model\n" +
-                     "• Checks availability considering time conflicts and buffer requirements\n" +
-                     "• Assigns the first available vehicle found\n" +
-                     "• Creates booking with PENDING status and ON_SPOT type\n" +
-                     "• Returns complete booking information including assigned vehicle details\n" +
-                     "\n**Error Scenarios:**\n" +
-                     "• No vehicles of requested model exist\n" +
-                     "• No vehicles available during requested time period\n" +
-                     "• Validation failures (duration, advance booking, time conflicts)\n" +
-                     "• User not found\n" +
-                     "• Authentication required",
+        summary = "Create a new vehicle booking by model",
+        description = """
+                Creates a new vehicle booking for a user by specifying the vehicle model.
+                The system will automatically find and assign an available vehicle of the requested model.
+                Requires user authentication.
+                
+                **BUSINESS RULES & VALIDATION:**
+                
+                **📅 Time Constraints:**
+                • Minimum booking duration: 1 day (calculated from start date to end date)
+                • Maximum advance booking: 1 week (7 days) from current date
+                • Start time cannot be in the past (5-minute buffer allowed for processing)
+                • End time must be after start time
+                • Booking times must be during business hours: 8:00 AM - 6:00 PM (any day of the week)
+                • Weekend bookings are allowed as long as pickup/return times are within business hours
+                
+                **🚗 Vehicle Selection & Availability:**
+                • System automatically finds available vehicles matching the specified model
+                • Only vehicles with status 'AVAILABLE' are considered for booking
+                • Once successfully booked, vehicle status immediately changes to 'RENTED'
+                • Vehicle becomes unavailable for other bookings until status is changed back
+                • No overlapping booking checks - simplified first-come-first-served system
+                
+                **💰 Pricing Information:**
+                • Daily rental rate calculated based on vehicle's pricePerDay field
+                • Security deposit varies by vehicle type:
+                  - E-Car: 5,000,000 VND
+                  - All other vehicle types: 1,000,000 VND
+                • Total amount calculation: Deposit + (Daily rate × Number of rental days)
+                • Number of days = (End date - Start date) + 1
+                
+                **✅ User & Data Validation:**
+                • User ID must exist in the system and be active
+                • Vehicle model must be specified exactly as stored in database
+                • All required fields (userId, model, startTime, endTime) must be provided
+                • DateTime format: ISO 8601 (YYYY-MM-DDTHH:mm:ss)
+                
+                **⚙️ Booking Process Flow:**
+                1. Validate user exists and is active
+                2. Search for vehicles matching the specified model with 'AVAILABLE' status
+                3. Select the first available vehicle found (no complex scheduling logic)
+                4. Create booking record with 'PENDING' status and 'ON_SPOT' type
+                5. Update selected vehicle status to 'RENTED'
+                6. Save booking to database
+                7. Return complete booking details including pricing breakdown
+                
+                **❌ Common Error Scenarios:**
+                • No vehicles exist for the requested model
+                • No available vehicles of the requested model at the moment
+                • Validation failures (time outside business hours, advance booking limit exceeded)
+                • User not found or inactive
+                • Missing or invalid authentication token
+                """,
         security = @SecurityRequirement(name = "bearerAuth")
     )
     @ApiResponses(value = {
         @ApiResponse(
             responseCode = "200",
-            description = "✅ **Booking created successfully** - System found and assigned an available vehicle of the requested model with complete booking details",
+            description = """
+                    ✅ **Booking Created Successfully**
+                    
+                    The system has successfully:
+                    • Found and assigned an available vehicle of the requested model
+                    • Created booking with PENDING status
+                    • Updated vehicle status to RENTED
+                    • Calculated complete pricing breakdown including deposit and rental fees
+                    
+                    **Response includes:**
+                    • Complete booking details (ID, dates, times, status)
+                    • Assigned vehicle information (ID, model, license plate)
+                    • Pricing breakdown (deposit amount, rental amount, total amount)
+                    • User information and booking metadata
+                    """,
             content = @Content(
                 mediaType = "application/json",
                 schema = @Schema(implementation = BookingResponse.class)
@@ -70,12 +105,21 @@ public class BookingController {
         ),
         @ApiResponse(
             responseCode = "400",
-            description = "❌ **Validation Error** - Request violates business rules:\n" +
-                         "• Duration less than 8 hours\n" +
-                         "• Booking more than 2 weeks in advance\n" +
-                         "• Start time in the past\n" +
-                         "• End time before start time\n" +
-                         "• Invalid model name or missing required fields",
+            description = """
+                    ❌ **Validation Error** - Request violates business rules:
+                    
+                    **Time-related errors:**
+                    • Booking duration less than 1 day
+                    • Booking more than 1 week in advance
+                    • Start/end time outside business hours (8:00-18:00)
+                    • Start time in the past
+                    • End time before or equal to start time
+                    
+                    **Data validation errors:**
+                    • Missing required fields (userId, model, startTime, endTime)
+                    • Invalid datetime format (must be ISO 8601: YYYY-MM-DDTHH:mm:ss)
+                    • Invalid vehicle model name
+                    """,
             content = @Content
         ),
         @ApiResponse(
@@ -85,15 +129,25 @@ public class BookingController {
         ),
         @ApiResponse(
             responseCode = "404",
-            description = "🔍 **Not Found** - One of the following:\n" +
-                         "• User ID does not exist\n" +
-                         "• No vehicles found for the specified model\n" +
-                         "• No available vehicles of the requested model during the specified time period (considering 1-day buffer between bookings)",
+            description = """
+                    🔍 **Not Found** - Resource not available:
+                    
+                    • **User not found:** The specified userId does not exist in the system
+                    • **Model not found:** No vehicles exist for the specified model name
+                    
+                    **Note:** Make sure the vehicle model name matches exactly as stored in the database
+                    """,
             content = @Content
         ),
         @ApiResponse(
             responseCode = "409",
-            description = "⚠️ **Conflict** - No vehicles available for requested time/model due to schedule conflicts",
+            description = """
+                    ⚠️ **Conflict** - Booking cannot be completed:
+                    
+                    • **No available vehicles:** All vehicles of the requested model are currently RENTED
+                    • The model exists in the system but no vehicles are available at the moment
+                    • Try booking a different model or check availability later
+                    """,
             content = @Content
         ),
         @ApiResponse(

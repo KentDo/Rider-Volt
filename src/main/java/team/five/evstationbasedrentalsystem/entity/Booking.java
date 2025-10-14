@@ -2,7 +2,6 @@ package team.five.evstationbasedrentalsystem.entity;
 
 import jakarta.persistence.*;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
@@ -11,7 +10,6 @@ import java.time.LocalDateTime;
 @Table(name = "bookings")
 @Getter
 @Setter
-@NoArgsConstructor
 public class Booking {
 
     @Id
@@ -44,7 +42,7 @@ public class Booking {
     private boolean is_active;
 
     @Column(name = "booking_time", nullable = false)
-    private final LocalDateTime bookingTime = LocalDateTime.now();
+    private LocalDateTime bookingTime;
 
     public enum BookingStatus {
         PENDING, CONFIRMED, CANCELLED
@@ -54,7 +52,14 @@ public class Booking {
         PRE_BOOKED, ON_SPOT
     }
 
+    // Default constructor for JPA
+    public Booking() {
+        this.bookingTime = LocalDateTime.now();
+    }
+
+    // Constructor with parameters
     public Booking(User user, Vehicle vehicle) {
+        this();
         this.user = user;
         this.vehicle = vehicle;
         this.status = BookingStatus.PENDING;
