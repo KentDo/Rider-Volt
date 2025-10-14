@@ -68,7 +68,7 @@ public class VehicleService {
     }
 
     public List<VehicleResponse> getVehiclesByMaxPrice(BigDecimal maxPrice) {
-        return vehicleRepository.findByPricePerHourLessThanEqualAndIsActiveTrue(maxPrice)
+        return vehicleRepository.findByPricePerDayLessThanEqualAndIsActiveTrue(maxPrice)
             .stream()
             .map(VehicleResponse::new)
             .collect(Collectors.toList());
