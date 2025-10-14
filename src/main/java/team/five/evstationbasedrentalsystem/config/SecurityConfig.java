@@ -38,6 +38,7 @@ public class SecurityConfig {
                         // API endpoints yêu cầu xác thực
                         .requestMatchers("/api/booking", "/api/booking/**").hasRole("USER")
                         .requestMatchers("/api/contracts/**").hasRole("USER")
+                        .requestMatchers("/api/staff/**").hasRole("STAFF")
                         // Tất cả yêu cầu khác cần xác thực
                         .anyRequest().authenticated()
                 )

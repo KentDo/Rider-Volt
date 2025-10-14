@@ -32,13 +32,13 @@ public class StaffBookingService {
     }
 
     @Transactional
-    public BookingApprovalResponse approveBooking(BookingApprovalRequest request) {
+    public BookingApprovalResponse approveBooking(Long staffId, BookingApprovalRequest request) {
         // Get the booking
         Booking booking = bookingRepository.findById(request.getBookingId())
                 .orElseThrow(() -> new IllegalArgumentException("Booking not found"));
 
         // Get the staff
-        Staff staff = staffRepository.findById(request.getStaffId())
+        Staff staff = staffRepository.findById(staffId)
                 .orElseThrow(() -> new IllegalArgumentException("Staff not found"));
 
         // Verify staff belongs to the same station as the booking

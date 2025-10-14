@@ -2,11 +2,14 @@ package team.five.evstationbasedrentalsystem.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import team.five.evstationbasedrentalsystem.dto.BookingApprovalRequest;
 import team.five.evstationbasedrentalsystem.dto.BookingApprovalResponse;
 import team.five.evstationbasedrentalsystem.dto.BookingDTO;
+import team.five.evstationbasedrentalsystem.security.CustomStaffPrincipal;
 import team.five.evstationbasedrentalsystem.service.StaffBookingService;
+
 import java.util.List;
 
 @RestController
@@ -24,8 +27,10 @@ public class StaffBookingController {
     }
 
     @PostMapping("/approve-booking")
-    public ResponseEntity<BookingApprovalResponse> approveBooking(@RequestBody BookingApprovalRequest request) {
-        BookingApprovalResponse response = staffBookingService.approveBooking(request);
+    public ResponseEntity<BookingApprovalResponse> approveBooking(
+            @AuthenticationPrincipal CustomStaffPrincipal principal,
+            @RequestBody BookingApprovalRequest request) {
+        BookingApprovalResponse response = staffBookingService.approveBooking(principal.getId(), request);
         return ResponseEntity.ok(response);
     }
 }

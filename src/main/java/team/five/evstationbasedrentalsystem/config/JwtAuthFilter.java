@@ -11,8 +11,11 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import team.five.evstationbasedrentalsystem.entity.Staff;
 import team.five.evstationbasedrentalsystem.entity.User;
+import team.five.evstationbasedrentalsystem.repository.StaffRepository;
 import team.five.evstationbasedrentalsystem.repository.UserRepository;
+import team.five.evstationbasedrentalsystem.security.CustomStaffPrincipal;
 import team.five.evstationbasedrentalsystem.security.CustomUserPrincipal;
 import team.five.evstationbasedrentalsystem.util.JwtUtil;
 import org.springframework.util.AntPathMatcher;
@@ -25,13 +28,15 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
     private final UserRepository userRepository;
+    private final StaffRepository staffRepository;
     private final AppProperties appProperties;
     private final AntPathMatcher pathMatcher = new AntPathMatcher();
 
     // Constructor injection instead of @RequiredArgsConstructor
-    public JwtAuthFilter(JwtUtil jwtUtil, UserRepository userRepository, AppProperties appProperties) {
+    public JwtAuthFilter(JwtUtil jwtUtil, UserRepository userRepository, StaffRepository staffRepository, AppProperties appProperties) {
         this.jwtUtil = jwtUtil;
         this.userRepository = userRepository;
+        this.staffRepository = staffRepository;
         this.appProperties = appProperties;
     }
 
@@ -54,20 +59,31 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             try {
                 System.out.println(">>> JWT raw token: " + token);
 
-                String email = jwtUtil.getEmailFromToken(token);
-                System.out.println(">>> Email from token: " + email);
+                String subject = jwtUtil.getEmailFromToken(token);
+                System.out.println(">>> Subject from token: " + subject);
 
-                User user = userRepository.findByEmail(email)
-                        .orElseThrow(() -> new UsernameNotFoundException("User not found: " + email));
-                System.out.println(">>> User loaded from DB: " + user.getId() + " - " + user.getEmail());
+                if (subject != null && subject.startsWith("STAFF:")) {
+                    String email = subject.substring("STAFF:".length());
+                    Staff staff = staffRepository.findByEmail(email)
+                            .orElseThrow(() -> new UsernameNotFoundException("Staff not found: " + email));
+                    CustomStaffPrincipal principal = new CustomStaffPrincipal(staff);
 
-                CustomUserPrincipal principal = new CustomUserPrincipal(user);
+                    UsernamePasswordAuthenticationToken auth =
+                            new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
+                    auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(auth);
+                } else {
+                    String email = subject;
+                    User user = userRepository.findByEmail(email)
+                            .orElseThrow(() -> new UsernameNotFoundException("User not found: " + email));
+                    CustomUserPrincipal principal = new CustomUserPrincipal(user);
 
-                UsernamePasswordAuthenticationToken auth =
-                        new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
+                    UsernamePasswordAuthenticationToken auth =
+                            new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
 
-                auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(auth);
+                    auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(auth);
+                }
 
             } catch (Exception e) {
                 System.out.println(">>> JWT validation failed: " + e.getMessage());

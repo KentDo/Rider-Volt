@@ -10,12 +10,15 @@ import org.springframework.web.bind.annotation.*;
 import team.five.evstationbasedrentalsystem.dto.request.LoginRequest;
 import team.five.evstationbasedrentalsystem.dto.request.RefreshRequest;
 import team.five.evstationbasedrentalsystem.dto.request.RegisterRequest;
+import team.five.evstationbasedrentalsystem.dto.request.StaffLoginRequest;
 import team.five.evstationbasedrentalsystem.dto.response.AuthTokensResponse;
 import team.five.evstationbasedrentalsystem.dto.response.RegisterResponse;
+import team.five.evstationbasedrentalsystem.dto.response.StaffAuthResponse;
 import team.five.evstationbasedrentalsystem.entity.RefreshToken;
 import team.five.evstationbasedrentalsystem.service.AuthService;
 import team.five.evstationbasedrentalsystem.service.LoginService;
 import team.five.evstationbasedrentalsystem.service.RefreshTokenService;
+import team.five.evstationbasedrentalsystem.service.StaffLoginService;
 import team.five.evstationbasedrentalsystem.util.JwtUtil;
 
 @RestController
@@ -26,6 +29,7 @@ public class AuthController {
 
     private final AuthService authService;
     private final LoginService loginService;
+    private final StaffLoginService staffLoginService;
     private final RefreshTokenService refreshTokenService;
     private final JwtUtil jwtUtil;
 
@@ -38,6 +42,24 @@ public class AuthController {
     public ResponseEntity<RegisterResponse> register(@RequestBody RegisterRequest req) {
         Long id = authService.register(req);
         return ResponseEntity.ok(new RegisterResponse("Registered successfully", id));
+    }
+
+    @PostMapping("/staff/login")
+    @Operation(summary = "Staff login", description = "Authenticate staff member and return access token")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Staff login successful"),
+            @ApiResponse(responseCode = "401", description = "Invalid credentials")
+    })
+    public ResponseEntity<StaffAuthResponse> staffLogin(@RequestBody StaffLoginRequest req) {
+        var result = staffLoginService.authenticate(req.getEmail(), req.getPassword());
+        var staff = result.staff();
+        return ResponseEntity.ok(new StaffAuthResponse(
+                "Login successful",
+                result.accessToken(),
+                staff.getName(),
+                staff.getId(),
+                staff.getStation().getId()
+        ));
     }
 
     @PostMapping("/login")
