@@ -20,6 +20,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final CloudinaryService cloudinaryService;
     private final Path avatarsDir = Paths.get("uploads/avatars");
+    private final Path documentsDir = Paths.get("uploads/documents"); // NEW
 
     public UserService(UserRepository userRepository, @Nullable CloudinaryService cloudinaryService) {
         this.userRepository = userRepository;
@@ -43,17 +44,20 @@ public class UserService {
                 user.getNationalId(),
                 user.getDriverLicense(),
                 avatarUrl,
+                user.getNationalIdImageUrl(),     // NEW
+                user.getDriverLicenseImageUrl(),  // NEW
                 user.isEmailVerified()
         );
     }
 
     @Transactional
-    public ProfileResponse updateProfile(Long userId, ProfileUpdateRequest req, MultipartFile avatar) {
+    public ProfileResponse updateProfile(Long userId, ProfileUpdateRequest req, MultipartFile avatar, @Nullable MultipartFile nationalIdImage, @Nullable MultipartFile driverLicenseImage) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         if (req.getFullName() != null) user.setFullName(req.getFullName());
         if (req.getPhone() != null) user.setPhone(req.getPhone());
+        // Optional: nếu muốn bỏ cập nhật chuỗi, có thể bỏ 2 dòng dưới:
         if (req.getNationalId() != null) user.setNationalId(req.getNationalId());
         if (req.getDriverLicense() != null) user.setDriverLicense(req.getDriverLicense());
 
@@ -63,7 +67,7 @@ public class UserService {
         }
 
         if (avatar != null && !avatar.isEmpty()) {
-            validateAvatar(avatar);
+            validateImage(avatar, 2 * 1024 * 1024);
             String previousPublicId = user.getAvatarPublicId();
 
             if (cloudinaryService != null) {
@@ -73,40 +77,50 @@ public class UserService {
                 cloudinaryService.deleteAvatar(previousPublicId);
                 deleteAvatarFileIfExists(previousPublicId);
             } else {
-                String filename = storeAvatarFile(userId, avatar);
+                String filename = storeFile(avatarsDir, "avatar_" + userId + "_", avatar);
                 user.setAvatarPublicId(filename);
                 user.setProfilePicture("/static/avatars/" + filename);
                 deleteAvatarFileIfExists(previousPublicId);
             }
         }
 
+        // NEW: upload CCCD/CMND image
+        if (nationalIdImage != null && !nationalIdImage.isEmpty()) {
+            validateImage(nationalIdImage, 5 * 1024 * 1024);
+            String filename = storeFile(documentsDir, "cccd_" + userId + "_", nationalIdImage);
+            user.setNationalIdImageUrl("/static/documents/" + filename);
+        }
+
+        // NEW: upload GPLX image
+        if (driverLicenseImage != null && !driverLicenseImage.isEmpty()) {
+            validateImage(driverLicenseImage, 5 * 1024 * 1024);
+            String filename = storeFile(documentsDir, "gplx_" + userId + "_", driverLicenseImage);
+            user.setDriverLicenseImageUrl("/static/documents/" + filename);
+        }
+
         userRepository.save(user);
         return getProfile(user.getId());
     }
 
-    private void validateAvatar(MultipartFile avatar) {
-        long maxSize = 2 * 1024 * 1024;
-        if (avatar.getSize() > maxSize) throw new IllegalArgumentException("Avatar too large (max 2MB)");
-        String ct = avatar.getContentType();
-        if (ct == null) {
-            throw new IllegalArgumentException("Unsupported avatar type");
-        }
+    private void validateImage(MultipartFile file, long maxSize) {
+        if (file.getSize() > maxSize) throw new IllegalArgumentException("Image too large");
+        String ct = file.getContentType();
+        if (ct == null) throw new IllegalArgumentException("Unsupported image type");
         String normalized = ct.toLowerCase();
         if (!(normalized.equals("image/jpeg") || normalized.equals("image/jpg") || normalized.equals("image/png"))) {
-            throw new IllegalArgumentException("Unsupported avatar type");
+            throw new IllegalArgumentException("Unsupported image type");
         }
     }
 
-    private String storeAvatarFile(Long userId, MultipartFile file) {
+    private String storeFile(Path dir, String prefix, MultipartFile file) {
         String ext = Optional.ofNullable(file.getOriginalFilename())
                 .filter(f -> f.contains("."))
                 .map(f -> f.substring(file.getOriginalFilename().lastIndexOf(".")))
                 .orElse(".png");
-
-        String filename = "avatar_" + userId + "_" + System.currentTimeMillis() + ext;
-        Path dest = avatarsDir.resolve(filename);
+        String filename = prefix + System.currentTimeMillis() + ext;
+        Path dest = dir.resolve(filename);
         try (InputStream in = file.getInputStream()) {
-            Files.createDirectories(avatarsDir);
+            Files.createDirectories(dir);
             Files.copy(in, dest, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
             throw new UncheckedIOException(e);

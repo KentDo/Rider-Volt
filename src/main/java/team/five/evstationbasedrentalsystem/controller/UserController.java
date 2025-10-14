@@ -41,7 +41,7 @@ import team.five.evstationbasedrentalsystem.service.UserService;
  *    curl -X PATCH "http://localhost:8080/api/user/me" \
  *         -H "Authorization: Bearer <JWT_TOKEN>" \
  *         -H "Content-Type: application/json" \
- *         -d '{
+ *         -D '{
  *               "fullName": "Nguyen Van A",
  *               "email": "a@example.com",
  *               "phone": "+84123456789",
@@ -49,13 +49,8 @@ import team.five.evstationbasedrentalsystem.service.UserService;
  *               "driverLicense": "B2-123456"
  *             }'
  *
- * 3) Cập nhật hồ sơ kèm avatar (multipart/form-data)
- *    Chú ý: phần "data" là JSON (string), phần "avatar" là file hình.
- *    curl -X PATCH "http://localhost:8080/api/user/me" \
- *         -H "Authorization: Bearer <JWT_TOKEN>" \
- *         -H "Content-Type: multipart/form-data" \
- *         -F "data={\"fullName\":\"Nguyen Van A\",\"email\":\"a@example.com\",\"phone\":\"+84123456789\",\"nationalId\":\"012345678901\",\"driverLicense\":\"B2-123456\"};type=application/json" \
- *         -F "avatar=@/path/to/avatar.jpg;type=image/jpeg"
+ * 3) Cập nhật hồ sơ kèm ảnh (multipart/form-data)
+ *    Phần "data" là JSON, phần "avatar"/"nationalIdImage"/"driverLicenseImage" là file ảnh.
  */
 @RestController
 @RequestMapping({"/api/users", "/api/user"})
@@ -84,11 +79,10 @@ public class UserController {
         return ResponseEntity.ok(resp);
     }
 
-    // Cập nhật profile (info + avatar)
+    // Cập nhật profile (info + ảnh)
     @Operation(
-            summary = "Cập nhật hồ sơ (thông tin + ảnh đại diện)",
-            description = "Nhận multipart/form-data gồm 2 phần: 'data' (JSON của ProfileUpdateRequest) và 'avatar' (file ảnh).\n" +
-                    "Nếu không gửi phần nào thì phần đó được bỏ qua."
+            summary = "Cập nhật hồ sơ (thông tin + ảnh)",
+            description = "Nhận multipart/form-data gồm 2 phần: 'data' (JSON của ProfileUpdateRequest) và các file ảnh tùy chọn: 'avatar', 'nationalIdImage', 'driverLicenseImage'."
     )
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Cập nhật thành công",
@@ -114,15 +108,19 @@ public class UserController {
             @Parameter(description = "Ảnh đại diện (file ảnh)",
                     content = @Content(mediaType = MediaType.APPLICATION_OCTET_STREAM_VALUE,
                             schema = @Schema(type = "string", format = "binary")))
-            @RequestPart(value = "avatar", required = false) MultipartFile avatar) {
+            @RequestPart(value = "avatar", required = false) MultipartFile avatar,
+            @Parameter(description = "Ảnh CCCD/CMND (file ảnh)")
+            @RequestPart(value = "nationalIdImage", required = false) MultipartFile nationalIdImage,
+            @Parameter(description = "Ảnh Giấy phép lái xe (file ảnh)")
+            @RequestPart(value = "driverLicenseImage", required = false) MultipartFile driverLicenseImage) {
 
         Long userId = getCurrentUserId();
         ProfileUpdateRequest req = (data == null ? new ProfileUpdateRequest() : data);
-        ProfileResponse resp = userService.updateProfile(userId, req, avatar);
+        ProfileResponse resp = userService.updateProfile(userId, req, avatar, nationalIdImage, driverLicenseImage);
         return ResponseEntity.ok(resp);
     }
 
-    // Cập nhật profile JSON only (không upload avatar)
+    // Cập nhật profile JSON only (không upload ảnh)
     @Operation(
             summary = "Cập nhật hồ sơ bằng JSON (không kèm ảnh)",
             description = "Gửi body application/json theo schema ProfileUpdateRequest."
@@ -149,7 +147,7 @@ public class UserController {
             @RequestBody ProfileUpdateRequest data) {
         Long userId = getCurrentUserId();
         ProfileUpdateRequest req = (data == null ? new ProfileUpdateRequest() : data);
-        ProfileResponse resp = userService.updateProfile(userId, req, null);
+        ProfileResponse resp = userService.updateProfile(userId, req, null, null, null);
         return ResponseEntity.ok(resp);
     }
 
