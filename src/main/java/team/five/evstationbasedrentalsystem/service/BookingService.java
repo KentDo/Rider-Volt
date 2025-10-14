@@ -35,8 +35,8 @@ public class BookingService {
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
 
-        // 2. Find available vehicles by model
-        List<Vehicle> availableVehicles = vehicleRepository.findAvailableVehiclesByModel(model);
+        // 2. Find available vehicles by model (only AVAILABLE status)
+        List<Vehicle> availableVehicles = vehicleRepository.findByModelAndStatus(model, "AVAILABLE");
 
         if (availableVehicles.isEmpty()) {
             // Distinguish between no vehicles of model vs no available right now
@@ -54,11 +54,11 @@ public class BookingService {
                 selectedVehicle = vehicle;
                 break;
             }
+            throw new ConflictException("No available vehicles for model '" + model + "' at the moment");
         }
 
-        if (selectedVehicle == null) {
-            throw new ConflictException("No vehicles of model '" + model + "' are available for the requested time period");
-        }
+        // 3. Select the first available vehicle (no need to check conflicts since we only find AVAILABLE ones)
+        Vehicle selectedVehicle = availableVehicles.get(0);
 
         // 4. Create booking
         Booking booking = new Booking();
@@ -71,6 +71,12 @@ public class BookingService {
         booking.setBookingType(BookingType.ON_SPOT);
         booking.set_active(true);
 
+        // 5. Update vehicle status to RENTED
+        selectedVehicle.setStatus("RENTED");
+        vehicleRepository.save(selectedVehicle);
+
+        // 6. Save booking
+        return bookingRepository.save(booking);
         booking = bookingRepository.save(booking);
 
         // 5. Initialize billing record linked to booking

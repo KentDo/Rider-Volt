@@ -11,9 +11,9 @@ import java.time.LocalDateTime;
 @Table(name = "bookings")
 @Data
 @EqualsAndHashCode(exclude = {"user", "vehicle", "station", "billing", "approvedBy"})
-@NoArgsConstructor
 @AllArgsConstructor
 public class Booking {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "booking_id")
@@ -48,7 +48,7 @@ public class Booking {
     private boolean is_active;
 
     @Column(name = "booking_time", nullable = false)
-    private LocalDateTime bookingTime = LocalDateTime.now();
+    private LocalDateTime bookingTime;
 
     @OneToOne(mappedBy = "booking", cascade = CascadeType.ALL)
     private Billing billing;
@@ -66,7 +66,14 @@ public class Booking {
     @Column(name = "photo_url")
     private String photoUrl;
 
+    // Default constructor for JPA
+    public Booking() {
+        this.bookingTime = LocalDateTime.now();
+    }
+
+    // Constructor with parameters
     public Booking(User user, Vehicle vehicle) {
+        this();
         this.user = user;
         this.vehicle = vehicle;
         this.status = BookingStatus.PENDING;

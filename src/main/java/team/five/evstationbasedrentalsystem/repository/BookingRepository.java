@@ -38,12 +38,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             "AND b.is_active = true")
     List<Booking> findActiveBookingsByVehicleId(@Param("vehicleId") Long vehicleId);
 
-    // Find short-term bookings that can fit before a long booking (without buffer conflict)
-    @Query("SELECT b FROM Booking b WHERE b.vehicle.id = :vehicleId " +
-            "AND b.status != 'CANCELLED' " +
-            "AND b.is_active = true " +
-            "AND b.endTime <= :beforeDateTime " +
-            "ORDER BY b.endTime DESC")
-    List<Booking> findBookingsEndingBefore(@Param("vehicleId") Long vehicleId,
-                                           @Param("beforeDateTime") LocalDateTime beforeDateTime);
+    // Find bookings by user
+    @Query("SELECT b FROM Booking b WHERE b.user.id = :userId " +
+           "AND b.is_active = true " +
+           "ORDER BY b.bookingTime DESC")
+    List<Booking> findBookingsByUserId(@Param("userId") Long userId);
 }
