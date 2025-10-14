@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import team.five.evstationbasedrentalsystem.entity.Vehicle;
+import team.five.evstationbasedrentalsystem.enums.VehicleStatus;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -13,7 +14,7 @@ import java.util.List;
 public interface VehicleRepository extends JpaRepository<Vehicle, Long> {
 
     // Find vehicles by status
-    List<Vehicle> findByStatus(String status);
+    List<Vehicle> findByStatus(VehicleStatus status);
 
     // ✅ Find vehicles by Station (dựa theo station.stationId)
     @Query("SELECT v FROM Vehicle v WHERE v.station.id = :stationId")
@@ -26,8 +27,8 @@ public interface VehicleRepository extends JpaRepository<Vehicle, Long> {
     List<Vehicle> findByIsActiveTrue();
 
     // ✅ Get available vehicles at a specific station (đã sửa v.stationId → v.station.stationId)
-    @Query("SELECT v FROM Vehicle v WHERE v.station.id = :stationId AND v.status = 'AVAILABLE' AND v.isActive = true")
-    List<Vehicle> findAvailableVehiclesByStation(@Param("stationId") Long stationId);
+    @Query("SELECT v FROM Vehicle v WHERE v.station.id = :stationId AND v.status = :status AND v.isActive = true")
+    List<Vehicle> findAvailableVehiclesByStation(@Param("stationId") Long stationId, @Param("status")VehicleStatus status);
 
     // Find vehicles with low battery
     List<Vehicle> findByBatteryLevelLessThanAndIsActiveTrue(Integer batteryLevel);
@@ -45,7 +46,7 @@ public interface VehicleRepository extends JpaRepository<Vehicle, Long> {
     List<Vehicle> findByModel(String model);
 
     // Find vehicles by model and status
-    List<Vehicle> findByModelAndStatus(String model, String status);
+    List<Vehicle> findByModelAndStatus(String model, VehicleStatus status);
 
     // Find available vehicles by model
     @Query("SELECT v FROM Vehicle v WHERE v.model = :model AND v.status = 'AVAILABLE' AND v.isActive = true")

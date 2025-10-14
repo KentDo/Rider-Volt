@@ -3,6 +3,7 @@ package team.five.evstationbasedrentalsystem.service;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import team.five.evstationbasedrentalsystem.dto.response.VehicleResponse;
+import team.five.evstationbasedrentalsystem.enums.VehicleStatus;
 import team.five.evstationbasedrentalsystem.repository.VehicleRepository;
 
 import java.math.BigDecimal;
@@ -31,14 +32,14 @@ public class VehicleService {
     }
 
     public List<VehicleResponse> getVehiclesByStation(Long stationId) {
-        return vehicleRepository.findAvailableVehiclesByStation(stationId)
+        return vehicleRepository.findAvailableVehiclesByStation(stationId, team.five.evstationbasedrentalsystem.enums.VehicleStatus.AVAILABLE)
             .stream()
             .map(VehicleResponse::new)
             .collect(Collectors.toList());
     }
 
     public List<VehicleResponse> getVehiclesByStatus(String status) {
-        return vehicleRepository.findByStatus(status)
+        return vehicleRepository.findByStatus(VehicleStatus.AVAILABLE)
             .stream()
             .filter(vehicle -> vehicle.getIsActive())
             .map(VehicleResponse::new)

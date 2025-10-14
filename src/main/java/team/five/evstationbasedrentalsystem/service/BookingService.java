@@ -9,6 +9,7 @@ import team.five.evstationbasedrentalsystem.entity.Vehicle;
 import team.five.evstationbasedrentalsystem.enums.BillingStatus;
 import team.five.evstationbasedrentalsystem.enums.BookingStatus;
 import team.five.evstationbasedrentalsystem.enums.BookingType;
+import team.five.evstationbasedrentalsystem.enums.VehicleStatus;
 import team.five.evstationbasedrentalsystem.exception.ConflictException;
 import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
 import team.five.evstationbasedrentalsystem.repository.BillingRepository;
@@ -36,7 +37,7 @@ public class BookingService {
             .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
 
         // 2. Find available vehicles by model (only AVAILABLE status)
-        List<Vehicle> availableVehicles = vehicleRepository.findByModelAndStatus(model, "AVAILABLE");
+        List<Vehicle> availableVehicles = vehicleRepository.findByModelAndStatus(model, VehicleStatus.AVAILABLE);
 
         if (availableVehicles.isEmpty()) {
             // Distinguish between no vehicles of model vs no available right now
@@ -44,20 +45,10 @@ public class BookingService {
             if (modelVehicles == null || modelVehicles.isEmpty()) {
                 throw new ResourceNotFoundException("No vehicles found for model: " + model);
             }
-            throw new ConflictException("No available vehicles for model '" + model + "' at the requested time");
+            throw new ConflictException("No available vehicles for model '" + model + "' at this time");
         }
 
-        // 3. Find a vehicle that doesn't have overlapping bookings
-        Vehicle selectedVehicle = null;
-        for (Vehicle vehicle : availableVehicles) {
-            if (isVehicleAvailableForTimeSlot(vehicle.getId(), startTime, endTime)) {
-                selectedVehicle = vehicle;
-                break;
-            }
-            throw new ConflictException("No available vehicles for model '" + model + "' at the moment");
-        }
-
-        // 3. Select the first available vehicle (no need to check conflicts since we only find AVAILABLE ones)
+        // 3. Select the first available vehicle
         Vehicle selectedVehicle = availableVehicles.get(0);
 
         // 4. Create booking
@@ -72,14 +63,13 @@ public class BookingService {
         booking.set_active(true);
 
         // 5. Update vehicle status to RENTED
-        selectedVehicle.setStatus("RENTED");
+        selectedVehicle.setStatus(VehicleStatus.RENTED);
         vehicleRepository.save(selectedVehicle);
 
         // 6. Save booking
-        return bookingRepository.save(booking);
         booking = bookingRepository.save(booking);
 
-        // 5. Initialize billing record linked to booking
+        // 7. Initialize billing record linked to booking
         Billing billing = new Billing();
         billing.setBooking(booking);
         billing.setStatus(BillingStatus.PENDING);
@@ -90,20 +80,5 @@ public class BookingService {
         booking.setBilling(billing);
 
         return booking;
-    }
-
-    /**
-     * Check if a vehicle is available for the requested time slot (including buffer)
-     */
-    private boolean isVehicleAvailableForTimeSlot(Long vehicleId, LocalDateTime startTime, LocalDateTime endTime) {
-        // Check for overlapping bookings WITH BUFFER (1 day before and after)
-        LocalDateTime startTimeWithBuffer = startTime.minusDays(1);
-        LocalDateTime endTimeWithBuffer = endTime.plusDays(1);
-
-        List<Booking> overlappingBookings = bookingRepository.findOverlappingBookingsWithBuffer(
-            vehicleId, startTimeWithBuffer, endTimeWithBuffer);
-
-        // Any booking returned by the query already violates the required 1-day buffer
-        return overlappingBookings.isEmpty();
     }
 }
