@@ -52,6 +52,15 @@ public class StaffBookingService {
         // Get associated records
         Vehicle vehicle = booking.getVehicle();
         Billing billing = booking.getBilling();
+        if (billing == null) {
+            billing = new Billing();
+            billing.setBooking(booking);
+            billing.setStatus(BillingStatus.PENDING);
+            billing.setAmount(0.0);
+            billing.setCreatedAt(LocalDateTime.now());
+            booking.setBilling(billing);
+        }
+        billing.setUpdatedAt(LocalDateTime.now());
 
         // Update statuses based on approval decision
         if (newStatus == BookingStatus.APPROVED) {

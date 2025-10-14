@@ -24,6 +24,9 @@ public class BookingResponse {
     private String bookingType;
     private boolean isActive;
     private LocalDateTime bookingTime;
+    private Long stationId;
+    private String stationName;
+    private String stationAddress;
 
     // Response metadata
     private String message;
@@ -43,6 +46,15 @@ public class BookingResponse {
         this.bookingType = booking.getBookingType() != null ? booking.getBookingType().toString() : null;
         this.isActive = booking.is_active();
         this.bookingTime = booking.getBookingTime();
+        if (booking.getStation() != null) {
+            this.stationId = booking.getStation().getId();
+            this.stationName = booking.getStation().getStationName();
+            this.stationAddress = booking.getStation().getAddress();
+        } else if (booking.getVehicle() != null && booking.getVehicle().getStation() != null) {
+            this.stationId = booking.getVehicle().getStation().getId();
+            this.stationName = booking.getVehicle().getStation().getStationName();
+            this.stationAddress = booking.getVehicle().getStation().getAddress();
+        }
         this.message = "Booking created successfully";
         this.success = true;
     }

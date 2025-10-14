@@ -2,13 +2,16 @@ package team.five.evstationbasedrentalsystem.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import team.five.evstationbasedrentalsystem.entity.Billing;
 import team.five.evstationbasedrentalsystem.entity.Booking;
 import team.five.evstationbasedrentalsystem.entity.User;
 import team.five.evstationbasedrentalsystem.entity.Vehicle;
+import team.five.evstationbasedrentalsystem.enums.BillingStatus;
 import team.five.evstationbasedrentalsystem.enums.BookingStatus;
 import team.five.evstationbasedrentalsystem.enums.BookingType;
 import team.five.evstationbasedrentalsystem.exception.ConflictException;
 import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
+import team.five.evstationbasedrentalsystem.repository.BillingRepository;
 import team.five.evstationbasedrentalsystem.repository.BookingRepository;
 import team.five.evstationbasedrentalsystem.repository.UserRepository;
 import team.five.evstationbasedrentalsystem.repository.VehicleRepository;
@@ -24,6 +27,8 @@ public class BookingService {
     private VehicleRepository vehicleRepository;
     @Autowired
     private UserRepository userRepository;
+    @Autowired
+    private BillingRepository billingRepository;
 
     public Booking createBooking(Long userId, String model, LocalDateTime startTime, LocalDateTime endTime) {
         // 1. Validate User exists
@@ -59,13 +64,26 @@ public class BookingService {
         Booking booking = new Booking();
         booking.setUser(user);
         booking.setVehicle(selectedVehicle);
+        booking.setStation(selectedVehicle.getStation());
         booking.setStartTime(startTime);
         booking.setEndTime(endTime);
         booking.setStatus(BookingStatus.PENDING);
         booking.setBookingType(BookingType.ON_SPOT);
         booking.set_active(true);
 
-        return bookingRepository.save(booking);
+        booking = bookingRepository.save(booking);
+
+        // 5. Initialize billing record linked to booking
+        Billing billing = new Billing();
+        billing.setBooking(booking);
+        billing.setStatus(BillingStatus.PENDING);
+        billing.setAmount(0.0);
+        billing.setCreatedAt(LocalDateTime.now());
+        billing.setUpdatedAt(LocalDateTime.now());
+        billingRepository.save(billing);
+        booking.setBilling(billing);
+
+        return booking;
     }
 
     /**
@@ -79,37 +97,7 @@ public class BookingService {
         List<Booking> overlappingBookings = bookingRepository.findOverlappingBookingsWithBuffer(
             vehicleId, startTimeWithBuffer, endTimeWithBuffer);
 
-        if (overlappingBookings.isEmpty()) {
-            return true; // No conflicts, vehicle is available
-        }
-
-        // Check if it's a short-term booking that can fit before existing long bookings
-        return checkIfCanFitAsShortTermBooking(vehicleId, startTime, endTime, overlappingBookings);
-    }
-
-    /**
-     * Check if a booking can fit as short-term rental before existing bookings
-     * Logic: Allow short bookings if they end at least 1 day before the next booking starts
-     */
-    private boolean checkIfCanFitAsShortTermBooking(Long vehicleId, LocalDateTime requestedStartTime,
-                                                   LocalDateTime requestedEndTime, List<Booking> existingBookings) {
-
-        // For each existing booking, check if our booking can fit before it (with 1-day buffer)
-        for (Booking existingBooking : existingBookings) {
-            LocalDateTime existingStartTime = existingBooking.getStartTime();
-
-            // If our booking ends more than 1 day before the existing booking starts, it's allowed
-            if (requestedEndTime.plusDays(1).isBefore(existingStartTime)) {
-                continue; // This existing booking doesn't conflict
-            }
-
-            // If there's overlap or insufficient buffer, check if it's really a conflict
-            if (requestedStartTime.isBefore(existingBooking.getEndTime()) &&
-                requestedEndTime.isAfter(existingBooking.getStartTime())) {
-                return false; // Real conflict found
-            }
-        }
-
-        return true; // No conflicts found, booking can proceed
+        // Any booking returned by the query already violates the required 1-day buffer
+        return overlappingBookings.isEmpty();
     }
 }
