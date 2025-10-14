@@ -35,8 +35,9 @@ public interface VehicleRepository extends JpaRepository<Vehicle, Long> {
     // Find vehicles with high battery
     List<Vehicle> findByBatteryLevelGreaterThanEqualAndIsActiveTrue(Integer batteryLevel);
 
-    // Find vehicles with price lower than or equal to max price
-    List<Vehicle> findByPricePerHourLessThanEqualAndIsActiveTrue(BigDecimal maxPrice);
+    // Find vehicles with price per day lower than or equal to max price
+    @Query("SELECT v FROM Vehicle v WHERE v.pricePerDay <= :maxPrice AND v.isActive = true")
+    List<Vehicle> findVehiclesByPricePerDayLessThanEqual(@Param("maxPrice") BigDecimal maxPrice);
 
     // Find vehicles by model
     List<Vehicle> findByModel(String model);
