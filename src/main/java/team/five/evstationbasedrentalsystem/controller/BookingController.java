@@ -49,7 +49,7 @@ public class BookingController {
                 • No overlapping booking checks - simplified first-come-first-served system
                 
                 **💰 Pricing Information:**
-                • Daily rental rate calculated based on vehicle's pricePerDay field
+                • Daily rental rate calculated based on vehicle's pricePerHour field
                 • Security deposit varies by vehicle type:
                   - E-Car: 5,000,000 VND
                   - All other vehicle types: 1,000,000 VND

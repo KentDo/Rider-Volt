@@ -65,7 +65,7 @@ public class BookingResponse {
         long rentalDays = ChronoUnit.DAYS.between(booking.getStartTime().toLocalDate(), booking.getEndTime().toLocalDate()) + 1;
 
         // Calculate rental amount
-        this.rentalAmount = booking.getVehicle().getPricePerDay().multiply(BigDecimal.valueOf(rentalDays));
+        this.rentalAmount = booking.getVehicle().getPricePerHour().multiply(BigDecimal.valueOf(rentalDays));
 
         // Calculate deposit based on vehicle type
         String vehicleType = booking.getVehicle().getVehicleType();

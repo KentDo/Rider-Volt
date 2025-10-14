@@ -14,8 +14,7 @@ public class VehicleResponse {
     private String licensePlate;
     private Integer batteryLevel;
     private String status;
-    private BigDecimal pricePerDate;
-    private BigDecimal pricePerDay;
+    private BigDecimal pricePerHour;
     private Boolean isActive;
 
     public VehicleResponse(Vehicle vehicle) {
@@ -26,8 +25,7 @@ public class VehicleResponse {
         this.licensePlate = vehicle.getLicensePlate();
         this.batteryLevel = vehicle.getBatteryLevel();
         this.status = vehicle.getStatus();
-        this.pricePerDay = vehicle.getPricePerDay();
-        this.pricePerDay = vehicle.getPricePerDay();
+        this.pricePerHour = vehicle.getPricePerHour();
         this.isActive = vehicle.getIsActive();
     }
 }
