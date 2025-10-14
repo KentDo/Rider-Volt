@@ -36,7 +36,11 @@ public class User {
     private String nationalId;      // e.g. CCCD
     private String driverLicense;   // e.g. GPLX
 
-    private String avatarFilename;  // stored filename or URL
+    @Column(name = "profile_picture")
+    private String profilePicture;  // full URL (Cloudinary or static)
+
+    @Column(name = "avatar_filename")
+    private String avatarPublicId;  // Cloudinary public ID or stored filename
 
     private boolean emailVerified = false;
 

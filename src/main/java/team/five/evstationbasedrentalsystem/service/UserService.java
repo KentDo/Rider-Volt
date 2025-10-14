@@ -1,6 +1,5 @@
 package team.five.evstationbasedrentalsystem.service;
 
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -8,6 +7,7 @@ import team.five.evstationbasedrentalsystem.dto.response.ProfileResponse;
 import team.five.evstationbasedrentalsystem.dto.request.ProfileUpdateRequest;
 import team.five.evstationbasedrentalsystem.entity.User;
 import team.five.evstationbasedrentalsystem.repository.UserRepository;
+import org.springframework.lang.Nullable;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -16,18 +16,24 @@ import java.nio.file.*;
 import java.util.Optional;
 
 @Service
-@RequiredArgsConstructor
 public class UserService {
     private final UserRepository userRepository;
+    private final CloudinaryService cloudinaryService;
     private final Path avatarsDir = Paths.get("uploads/avatars");
+
+    public UserService(UserRepository userRepository, @Nullable CloudinaryService cloudinaryService) {
+        this.userRepository = userRepository;
+        this.cloudinaryService = cloudinaryService;
+    }
 
     public ProfileResponse getProfile(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        String avatarUrl = user.getAvatarFilename() != null
-                ? "/static/avatars/" + user.getAvatarFilename()
-                : null;
+        String avatarUrl = Optional.ofNullable(user.getProfilePicture())
+                .orElseGet(() -> Optional.ofNullable(user.getAvatarPublicId())
+                        .map(id -> "/static/avatars/" + id)
+                        .orElse(null));
 
         return new ProfileResponse(
                 user.getId(),
@@ -58,11 +64,20 @@ public class UserService {
 
         if (avatar != null && !avatar.isEmpty()) {
             validateAvatar(avatar);
-            String filename = storeAvatarFile(userId, avatar);
-            if (user.getAvatarFilename() != null) {
-                deleteAvatarFileIfExists(user.getAvatarFilename());
+            String previousPublicId = user.getAvatarPublicId();
+
+            if (cloudinaryService != null) {
+                CloudinaryService.AvatarUploadResult uploadResult = cloudinaryService.uploadAvatar(avatar, userId);
+                user.setAvatarPublicId(uploadResult.publicId());
+                user.setProfilePicture(uploadResult.secureUrl());
+                cloudinaryService.deleteAvatar(previousPublicId);
+                deleteAvatarFileIfExists(previousPublicId);
+            } else {
+                String filename = storeAvatarFile(userId, avatar);
+                user.setAvatarPublicId(filename);
+                user.setProfilePicture("/static/avatars/" + filename);
+                deleteAvatarFileIfExists(previousPublicId);
             }
-            user.setAvatarFilename(filename);
         }
 
         userRepository.save(user);
@@ -73,7 +88,11 @@ public class UserService {
         long maxSize = 2 * 1024 * 1024;
         if (avatar.getSize() > maxSize) throw new IllegalArgumentException("Avatar too large (max 2MB)");
         String ct = avatar.getContentType();
-        if (ct == null || !(ct.equals("image/jpg") || ct.equals("image/png"))) {
+        if (ct == null) {
+            throw new IllegalArgumentException("Unsupported avatar type");
+        }
+        String normalized = ct.toLowerCase();
+        if (!(normalized.equals("image/jpeg") || normalized.equals("image/jpg") || normalized.equals("image/png"))) {
             throw new IllegalArgumentException("Unsupported avatar type");
         }
     }
@@ -96,6 +115,9 @@ public class UserService {
     }
 
     private void deleteAvatarFileIfExists(String filename) {
+        if (filename == null || filename.isBlank()) {
+            return;
+        }
         try {
             Files.deleteIfExists(avatarsDir.resolve(filename));
         } catch (IOException ignored) {}
