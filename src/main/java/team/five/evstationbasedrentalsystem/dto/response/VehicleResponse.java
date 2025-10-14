@@ -15,7 +15,6 @@ public class VehicleResponse {
     private String licensePlate;
     private Integer batteryLevel;
     private String status;            // status hiển thị dạng chữ (AVAILABLE, RENTED,...)
-    private BigDecimal pricePerHour;
     private Boolean isActive;
     private BigDecimal pricePerDay;
     private String imageUrl;
@@ -32,7 +31,6 @@ public class VehicleResponse {
         this.licensePlate = vehicle.getLicensePlate();
         this.batteryLevel = vehicle.getBatteryLevel();
         this.status = vehicle.getStatus() != null ? vehicle.getStatus().name() : null;       // ✅ convert enum → string
-        this.pricePerHour = vehicle.getPricePerHour();
         this.isActive = vehicle.getIsActive();
         this.pricePerDay = vehicle.getPricePerDay();
         this.imageUrl = vehicle.getPhotoUrl();
