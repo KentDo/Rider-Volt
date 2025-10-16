@@ -3,8 +3,8 @@ package team.five.evstationbasedrentalsystem.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import team.five.evstationbasedrentalsystem.entity.Account;
 import team.five.evstationbasedrentalsystem.entity.RefreshToken;
-import team.five.evstationbasedrentalsystem.entity.User;
 import team.five.evstationbasedrentalsystem.repository.RefreshTokenRepository;
 
 import java.time.OffsetDateTime;
@@ -20,9 +20,9 @@ public class RefreshTokenService {
     private static final int REFRESH_DAYS = 30;
 
     @Transactional
-    public RefreshToken create(User user) {
+    public RefreshToken create(Account account) {
         RefreshToken rt = new RefreshToken();
-        rt.setUser(user);
+        rt.setAccount(account);
         rt.setToken("rt_" + UUID.randomUUID()); // prefix để phân biệt loại token khi debug
         rt.setExpiresAt(OffsetDateTime.now().plusDays(REFRESH_DAYS));
         return repo.save(rt);
@@ -43,7 +43,7 @@ public class RefreshTokenService {
     }
 
     @Transactional
-    public void revokeAllForUser(Long userId) {
-        repo.deleteByUser_Id(userId);
+    public void revokeAllForAccount(Long accountId) {
+        repo.deleteByAccount_Id(accountId);
     }
 }

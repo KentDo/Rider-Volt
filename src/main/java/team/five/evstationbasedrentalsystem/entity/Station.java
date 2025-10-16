@@ -1,42 +1,40 @@
 package team.five.evstationbasedrentalsystem.entity;
 
 import jakarta.persistence.*;
-import lombok.*;
-import team.five.evstationbasedrentalsystem.enums.StationStatus;
-import java.math.BigDecimal;
+import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 
+import java.util.LinkedHashSet;
+import java.util.Set;
+
+@Getter
+@Setter
 @Entity
 @Table(name = "stations")
-@Data
-@EqualsAndHashCode(exclude = {"staffInCharge"})
-@NoArgsConstructor
-@AllArgsConstructor
 public class Station {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "station_id")
+    @Column(name = "id", nullable = false)
     private Long id;
 
-    @Column(name = "station_name", nullable = false, length = 100)
-    private String stationName;
+    @NotNull
+    @ColumnDefault("''")
+    @Column(name = "name", nullable = false, length = Integer.MAX_VALUE)
+    private String name;
 
-    @Column(name = "address", nullable = false, length = 200)
+    @NotNull
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "staff_id", nullable = false)
+    private Account staff;
+
+    @NotNull
+    @ColumnDefault("''")
+    @Column(name = "address", nullable = false, length = Integer.MAX_VALUE)
     private String address;
 
-    @Column(name = "latitude", precision = 10, scale = 7)
-    private BigDecimal latitude;
+    @OneToMany(mappedBy = "station")
+    private Set<Vehicle> vehicles = new LinkedHashSet<>();
 
-    @Column(name = "longitude", precision = 10, scale = 7)
-    private BigDecimal longitude;
-
-    @Column(name = "status", length = 20)
-    private String status = "ACTIVE";
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "staff_in_charge", referencedColumnName = "user_id")
-    private User staffInCharge;
-
-    @Column(name = "is_active")
-    private Boolean isActive = true;
 }

@@ -1,0 +1,387 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                      http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.23.xsd"
+        objectQuotingStrategy="QUOTE_ONLY_RESERVED_WORDS">
+    <changeSet id="1760595096661-47" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="bookings" constraintName="bookings_user_id_fkey"/>
+    </changeSet>
+    <changeSet id="1760595096661-48" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="bookings" constraintName="bookings_vehicle_id_fkey"/>
+    </changeSet>
+    <changeSet id="1760595096661-49" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="demand_forecasts" constraintName="demand_forecasts_station_id_fkey"/>
+    </changeSet>
+    <changeSet id="1760595096661-50" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="feedbacks" constraintName="feedbacks_booking_id_fkey"/>
+    </changeSet>
+    <changeSet id="1760595096661-51" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="feedbacks" constraintName="feedbacks_user_id_fkey"/>
+    </changeSet>
+    <changeSet id="1760595096661-52" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="refresh_tokens" constraintName="fk1lih5y2npsf8u5o3vhdb9y0os"/>
+    </changeSet>
+    <changeSet id="1760595096661-53" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="rental_contracts" constraintName="fk742brr8qqd9tv7t8xvhy6eypm"/>
+    </changeSet>
+    <changeSet id="1760595096661-54" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="bookings" constraintName="fk85ohrnd25m92bhl6t1e2ahvag"/>
+    </changeSet>
+    <changeSet id="1760595096661-55" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="rental_contracts" constraintName="fka24v905eaoi9y5amgwi5jja5c"/>
+    </changeSet>
+    <changeSet id="1760595096661-56" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="staff" constraintName="fke2qttjmh8nrji7dm7pi791d6g"/>
+    </changeSet>
+    <changeSet id="1760595096661-57" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="rental_contracts" constraintName="fkejhd0vl2xksg8i7nfscimlpwu"/>
+    </changeSet>
+    <changeSet id="1760595096661-58" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="bookings" constraintName="fkhd9vcui5hw3dvxmluyfx4b1ur"/>
+    </changeSet>
+    <changeSet id="1760595096661-59" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="rental_contracts" constraintName="fkiri3tm5s52e4bxw16pupxx0r9"/>
+    </changeSet>
+    <changeSet id="1760595096661-60" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="billings" constraintName="fks36tehciexylb1mfd4kgp7jih"/>
+    </changeSet>
+    <changeSet id="1760595096661-61" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="handovers" constraintName="handovers_rental_id_fkey"/>
+    </changeSet>
+    <changeSet id="1760595096661-62" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="handovers" constraintName="handovers_staff_id_fkey"/>
+    </changeSet>
+    <changeSet id="1760595096661-63" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="maintenance_logs" constraintName="maintenance_logs_staff_id_fkey"/>
+    </changeSet>
+    <changeSet id="1760595096661-64" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="maintenance_logs" constraintName="maintenance_logs_vehicle_id_fkey"/>
+    </changeSet>
+    <changeSet id="1760595096661-65" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="payments" constraintName="payments_rental_id_fkey"/>
+    </changeSet>
+    <changeSet id="1760595096661-66" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="rental_sessions" constraintName="rental_sessions_booking_id_fkey"/>
+    </changeSet>
+    <changeSet id="1760595096661-67" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="rental_sessions"
+                                  constraintName="rental_sessions_pickup_station_id_fkey"/>
+    </changeSet>
+    <changeSet id="1760595096661-68" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="rental_sessions"
+                                  constraintName="rental_sessions_return_station_id_fkey"/>
+    </changeSet>
+    <changeSet id="1760595096661-69" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="stations" constraintName="stations_staff_in_charge_fkey"/>
+    </changeSet>
+    <changeSet id="1760595096661-70" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="user_documents" constraintName="user_documents_user_id_fkey"/>
+    </changeSet>
+    <changeSet id="1760595096661-71" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="user_documents" constraintName="user_documents_verified_by_fkey"/>
+    </changeSet>
+    <changeSet id="1760595096661-72" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="user_roles" constraintName="user_roles_role_id_fkey"/>
+    </changeSet>
+    <changeSet id="1760595096661-73" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="user_roles" constraintName="user_roles_user_id_fkey"/>
+    </changeSet>
+    <changeSet id="1760595096661-74" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="user_violations" constraintName="user_violations_user_id_fkey"/>
+    </changeSet>
+    <changeSet id="1760595096661-75" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="vehicle_issues" constraintName="vehicle_issues_reported_by_fkey"/>
+    </changeSet>
+    <changeSet id="1760595096661-76" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="vehicle_issues" constraintName="vehicle_issues_vehicle_id_fkey"/>
+    </changeSet>
+    <changeSet id="1760595096661-77" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="vehicle_transfers"
+                                  constraintName="vehicle_transfers_from_station_id_fkey"/>
+    </changeSet>
+    <changeSet id="1760595096661-78" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="vehicle_transfers" constraintName="vehicle_transfers_staff_id_fkey"/>
+    </changeSet>
+    <changeSet id="1760595096661-79" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="vehicle_transfers"
+                                  constraintName="vehicle_transfers_to_station_id_fkey"/>
+    </changeSet>
+    <changeSet id="1760595096661-80" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="vehicle_transfers" constraintName="vehicle_transfers_vehicle_id_fkey"/>
+    </changeSet>
+    <changeSet id="1760595096661-81" author="Cuong">
+        <dropForeignKeyConstraint baseTableName="vehicles" constraintName="vehicles_station_id_fkey"/>
+    </changeSet>
+    <changeSet id="1760595096661-11" author="Cuong">
+        <createTable tableName="accounts">
+            <column autoIncrement="true" name="id" type="BIGINT">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_accounts"/>
+            </column>
+            <column defaultValue="" name="email" type="text(2147483647)">
+                <constraints nullable="false"/>
+            </column>
+            <column defaultValue="" name="password" type="text(2147483647)">
+                <constraints nullable="false"/>
+            </column>
+            <column defaultValueBoolean="false" name="is_active" type="BOOLEAN">
+                <constraints nullable="false"/>
+            </column>
+            <column defaultValue="" name="avatar" type="text(2147483647)"/>
+            <column defaultValue="" name="cccd_url" type="text(2147483647)"/>
+            <column defaultValue="" name="gplx_url" type="text(2147483647)"/>
+            <column defaultValue="" name="name" type="text(2147483647)">
+                <constraints nullable="false"/>
+            </column>
+            <column defaultValue="" name="phone" type="text(2147483647)">
+                <constraints nullable="false"/>
+            </column>
+            <column defaultValue="RENTER" name="role" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column defaultValue="INACTIVE" name="status" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+    <changeSet id="1760595096661-12" author="Cuong">
+        <createTable tableName="models">
+            <column autoIncrement="true" name="id" type="BIGINT">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_models"/>
+            </column>
+            <column defaultValue="" name="name" type="text(2147483647)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="price_per_day" type="DECIMAL">
+                <constraints nullable="false"/>
+            </column>
+            <column name="photo_url" type="text(2147483647)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+    <changeSet id="1760595096661-13" author="Cuong">
+        <addColumn tableName="refresh_tokens">
+            <column name="account_id" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
+    <changeSet id="1760595096661-14" author="Cuong">
+        <addColumn tableName="billings">
+            <column defaultValueComputed="now()" name="booking_time" type="DATETIME"/>
+            <column name="end_time" type="DATETIME"/>
+            <column defaultValue="" name="final_image" type="text(2147483647)"/>
+            <column defaultValue="" name="pre_image" type="text(2147483647)"/>
+            <column defaultValueNumeric="3" name="rented_day" type="INT"/>
+            <column name="renter_id" type="BIGINT"/>
+            <column name="start_time" type="DATETIME"/>
+            <column name="vehicle_id" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
+    <changeSet id="1760595096661-15" author="Cuong">
+        <addNotNullConstraint columnName="booking_time" tableName="billings"/>
+    </changeSet>
+    <changeSet id="1760595096661-16" author="Cuong">
+        <addColumn tableName="vehicles">
+            <column name="code" type="text(2147483647)"/>
+            <column autoIncrement="true" name="id" type="BIGINT"/>
+            <column name="model_id" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
+    <changeSet id="1760595096661-17" author="Cuong">
+        <addNotNullConstraint columnName="code" tableName="vehicles"/>
+    </changeSet>
+    <changeSet id="1760595096661-19" author="Cuong">
+        <addNotNullConstraint columnName="end_time" tableName="billings"/>
+    </changeSet>
+    <changeSet id="1760595096661-21" author="Cuong">
+        <addColumn tableName="stations">
+            <column autoIncrement="true" name="id" type="BIGINT"/>
+            <column defaultValue="" name="name" type="text(2147483647)"/>
+            <column name="staff_id" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
+    <changeSet id="1760595096661-24" author="Cuong">
+        <addNotNullConstraint columnName="model_id" tableName="vehicles"/>
+    </changeSet>
+    <changeSet id="1760595096661-26" author="Cuong">
+        <addNotNullConstraint columnName="name" tableName="stations"/>
+    </changeSet>
+    <changeSet id="1760595096661-29" author="Cuong">
+        <addNotNullConstraint columnName="rented_day" tableName="billings"/>
+    </changeSet>
+    <changeSet id="1760595096661-31" author="Cuong">
+        <addNotNullConstraint columnName="renter_id" tableName="billings"/>
+    </changeSet>
+    <changeSet id="1760595096661-33" author="Cuong">
+        <addNotNullConstraint columnName="staff_id" tableName="stations"/>
+    </changeSet>
+    <changeSet id="1760595096661-35" author="Cuong">
+        <addNotNullConstraint columnName="start_time" tableName="billings"/>
+    </changeSet>
+    <changeSet id="1760595096661-37" author="Cuong">
+        <addNotNullConstraint columnName="vehicle_id" tableName="billings"/>
+    </changeSet>
+    <changeSet id="1760595096661-38" author="Cuong">
+        <addUniqueConstraint columnNames="staff_id" constraintName="uc_stations_staff" tableName="stations"/>
+    </changeSet>
+    <changeSet id="1760595096661-41" author="Cuong">
+        <addForeignKeyConstraint baseColumnNames="renter_id" baseTableName="billings"
+                                 constraintName="FK_BILLINGS_ON_RENTER" referencedColumnNames="id"
+                                 referencedTableName="accounts"/>
+    </changeSet>
+    <changeSet id="1760595096661-42" author="Cuong">
+        <addForeignKeyConstraint baseColumnNames="vehicle_id" baseTableName="billings"
+                                 constraintName="FK_BILLINGS_ON_VEHICLE" onDelete="CASCADE" referencedColumnNames="id"
+                                 referencedTableName="vehicles"/>
+    </changeSet>
+    <changeSet id="1760595096661-43" author="Cuong">
+        <addForeignKeyConstraint baseColumnNames="account_id" baseTableName="refresh_tokens"
+                                 constraintName="FK_REFRESH_TOKENS_ON_ACCOUNT" referencedColumnNames="id"
+                                 referencedTableName="accounts"/>
+    </changeSet>
+    <changeSet id="1760595096661-44" author="Cuong">
+        <addForeignKeyConstraint baseColumnNames="staff_id" baseTableName="stations"
+                                 constraintName="FK_STATIONS_ON_STAFF" referencedColumnNames="id"
+                                 referencedTableName="accounts"/>
+    </changeSet>
+    <changeSet id="1760595096661-45" author="Cuong">
+        <addForeignKeyConstraint baseColumnNames="model_id" baseTableName="vehicles"
+                                 constraintName="FK_VEHICLES_ON_MODEL" onDelete="CASCADE" referencedColumnNames="id"
+                                 referencedTableName="models"/>
+    </changeSet>
+    <changeSet id="1760595096661-88" author="Cuong">
+        <dropTable cascadeConstraints="true" tableName="audit_logs"/>
+    </changeSet>
+    <changeSet id="1760595096661-89" author="Cuong">
+        <dropTable cascadeConstraints="true" tableName="bookings"/>
+    </changeSet>
+    <changeSet id="1760595096661-90" author="Cuong">
+        <dropTable cascadeConstraints="true" tableName="demand_forecasts"/>
+    </changeSet>
+    <changeSet id="1760595096661-91" author="Cuong">
+        <dropTable cascadeConstraints="true" tableName="feedbacks"/>
+    </changeSet>
+    <changeSet id="1760595096661-92" author="Cuong">
+        <dropTable cascadeConstraints="true" tableName="handovers"/>
+    </changeSet>
+    <changeSet id="1760595096661-93" author="Cuong">
+        <dropTable cascadeConstraints="true" tableName="maintenance_logs"/>
+    </changeSet>
+    <changeSet id="1760595096661-94" author="Cuong">
+        <dropTable cascadeConstraints="true" tableName="payments"/>
+    </changeSet>
+    <changeSet id="1760595096661-95" author="Cuong">
+        <dropTable cascadeConstraints="true" tableName="rental_contracts"/>
+    </changeSet>
+    <changeSet id="1760595096661-96" author="Cuong">
+        <dropTable cascadeConstraints="true" tableName="rental_sessions"/>
+    </changeSet>
+    <changeSet id="1760595096661-97" author="Cuong">
+        <dropTable cascadeConstraints="true" tableName="roles"/>
+    </changeSet>
+    <changeSet id="1760595096661-98" author="Cuong">
+        <dropTable cascadeConstraints="true" tableName="staff"/>
+    </changeSet>
+    <changeSet id="1760595096661-99" author="Cuong">
+        <dropTable cascadeConstraints="true" tableName="user_documents"/>
+    </changeSet>
+    <changeSet id="1760595096661-100" author="Cuong">
+        <dropTable cascadeConstraints="true" tableName="user_roles"/>
+    </changeSet>
+    <changeSet id="1760595096661-101" author="Cuong">
+        <dropTable cascadeConstraints="true" tableName="user_violations"/>
+    </changeSet>
+    <changeSet id="1760595096661-102" author="Cuong">
+        <dropTable cascadeConstraints="true" tableName="users"/>
+    </changeSet>
+    <changeSet id="1760595096661-103" author="Cuong">
+        <dropTable cascadeConstraints="true" tableName="vehicle_issues"/>
+    </changeSet>
+    <changeSet id="1760595096661-104" author="Cuong">
+        <dropTable cascadeConstraints="true" tableName="vehicle_transfers"/>
+    </changeSet>
+    <changeSet id="1760595096661-107" author="Cuong">
+        <dropColumn columnName="station_id" tableName="stations"/>
+
+        <dropColumn columnName="is_active" tableName="stations"/>
+
+        <dropColumn columnName="latitude" tableName="stations"/>
+
+        <dropColumn columnName="longitude" tableName="stations"/>
+
+        <dropColumn columnName="staff_in_charge" tableName="stations"/>
+
+        <dropColumn columnName="station_name" tableName="stations"/>
+
+        <dropColumn columnName="status" tableName="stations"/>
+
+        <dropColumn columnName="updated_at" tableName="stations"/>
+    </changeSet>
+    <changeSet id="1760595096661-108" author="Cuong">
+        <dropColumn columnName="vehicle_id" tableName="vehicles"/>
+
+        <dropColumn columnName="battery_level" tableName="vehicles"/>
+
+        <dropColumn columnName="is_active" tableName="vehicles"/>
+
+        <dropColumn columnName="license_plate" tableName="vehicles"/>
+
+        <dropColumn columnName="model" tableName="vehicles"/>
+
+        <dropColumn columnName="photo_url" tableName="vehicles"/>
+
+        <dropColumn columnName="price_per_day" tableName="vehicles"/>
+
+        <dropColumn columnName="status" tableName="vehicles"/>
+
+        <dropColumn columnName="updated_at" tableName="vehicles"/>
+
+        <dropColumn columnName="vehicle_type" tableName="vehicles"/>
+
+        <dropColumn columnName="station_id" tableName="vehicles"/>
+    </changeSet>
+    <changeSet id="1760595096661-109" author="Cuong">
+        <dropColumn columnName="amount" tableName="billings"/>
+
+        <dropColumn columnName="booking_id" tableName="billings"/>
+
+        <dropColumn columnName="created_at" tableName="billings"/>
+
+        <dropColumn columnName="status" tableName="billings"/>
+
+        <dropColumn columnName="updated_at" tableName="billings"/>
+    </changeSet>
+    <changeSet id="1760595096661-127" author="Cuong">
+        <dropColumn columnName="updated_at" tableName="refresh_tokens"/>
+
+        <dropColumn columnName="user_id" tableName="refresh_tokens"/>
+    </changeSet>
+    <changeSet id="1760595096661-1" author="Cuong">
+        <modifyDataType columnName="address" newDataType="text(2147483647)" tableName="stations"/>
+    </changeSet>
+    <changeSet id="1760595096661-2" author="Cuong">
+        <addDefaultValue columnDataType="clob" columnName="address" defaultValue="" tableName="stations"/>
+    </changeSet>
+    <changeSet id="1760595096661-4" author="Cuong">
+        <addColumn tableName="vehicles">
+            <column name="station_id" type="BIGINT">
+                <constraints deleteCascade="true" foreignKeyName="FK_VEHICLES_ON_STATION" nullable="false"
+                             references="stations(id)" validateNullable="true"/>
+            </column>
+        </addColumn>
+    </changeSet>
+    <changeSet id="1760595096661-5" author="Cuong">
+        <addNotNullConstraint columnDataType="BIGINT" columnName="station_id" tableName="vehicles" validate="true"/>
+    </changeSet>
+    <changeSet id="1760595096661-6" author="Cuong">
+        <modifyDataType columnName="token" newDataType="VARCHAR(255)" tableName="refresh_tokens"/>
+    </changeSet>
+    <changeSet id="1760595096661-8" author="Cuong">
+        <addPrimaryKey columnNames="id" constraintName="pk_stations" tableName="stations"/>
+    </changeSet>
+    <changeSet id="1760595096661-10" author="Cuong">
+        <addPrimaryKey columnNames="id" constraintName="pk_vehicles" tableName="vehicles"/>
+    </changeSet>
+
+</databaseChangeLog>

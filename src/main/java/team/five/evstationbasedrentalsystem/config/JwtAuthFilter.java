@@ -4,39 +4,32 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
-import org.springframework.web.filter.OncePerRequestFilter;
-import team.five.evstationbasedrentalsystem.entity.Staff;
-import team.five.evstationbasedrentalsystem.entity.User;
-import team.five.evstationbasedrentalsystem.repository.StaffRepository;
-import team.five.evstationbasedrentalsystem.repository.UserRepository;
-import team.five.evstationbasedrentalsystem.security.CustomStaffPrincipal;
-import team.five.evstationbasedrentalsystem.security.CustomUserPrincipal;
-import team.five.evstationbasedrentalsystem.util.JwtUtil;
 import org.springframework.util.AntPathMatcher;
+import org.springframework.web.filter.OncePerRequestFilter;
+import team.five.evstationbasedrentalsystem.entity.Account;
+import team.five.evstationbasedrentalsystem.enums.AccountRole;
+import team.five.evstationbasedrentalsystem.repository.AccountRepository;
+import team.five.evstationbasedrentalsystem.security.CustomAccountPrincipal;
+import team.five.evstationbasedrentalsystem.util.JwtUtil;
 
 import java.io.IOException;
-import java.util.List;
 
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
-    private final UserRepository userRepository;
-    private final StaffRepository staffRepository;
+    private final AccountRepository accountRepository;
     private final AppProperties appProperties;
     private final AntPathMatcher pathMatcher = new AntPathMatcher();
 
-    // Constructor injection instead of @RequiredArgsConstructor
-    public JwtAuthFilter(JwtUtil jwtUtil, UserRepository userRepository, StaffRepository staffRepository, AppProperties appProperties) {
+    public JwtAuthFilter(JwtUtil jwtUtil, AccountRepository accountRepository, AppProperties appProperties) {
         this.jwtUtil = jwtUtil;
-        this.userRepository = userRepository;
-        this.staffRepository = staffRepository;
+        this.accountRepository = accountRepository;
         this.appProperties = appProperties;
     }
 
@@ -62,28 +55,33 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 String subject = jwtUtil.getEmailFromToken(token);
                 System.out.println(">>> Subject from token: " + subject);
 
-                if (subject != null && subject.startsWith("STAFF:")) {
-                    String email = subject.substring("STAFF:".length());
-                    Staff staff = staffRepository.findByEmail(email)
-                            .orElseThrow(() -> new UsernameNotFoundException("Staff not found: " + email));
-                    CustomStaffPrincipal principal = new CustomStaffPrincipal(staff);
+                AccountRole role;
+                String email;
 
-                    UsernamePasswordAuthenticationToken auth =
-                            new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
-                    auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                    SecurityContextHolder.getContext().setAuthentication(auth);
+                if (subject.startsWith("STAFF:")) {
+                    email = subject.substring("STAFF:".length());
+                    role = AccountRole.STAFF;
+                } else if (subject.startsWith("RENTER:")) {
+                    email = subject.substring("RENTER:".length());
+                    role = AccountRole.RENTER;
+                } else if (subject.startsWith("ADMIN:")) {
+                    email = subject.substring("ADMIN:".length());
+                    role = AccountRole.ADMIN;
                 } else {
-                    String email = subject;
-                    User user = userRepository.findByEmail(email)
-                            .orElseThrow(() -> new UsernameNotFoundException("User not found: " + email));
-                    CustomUserPrincipal principal = new CustomUserPrincipal(user);
-
-                    UsernamePasswordAuthenticationToken auth =
-                            new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
-
-                    auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                    SecurityContextHolder.getContext().setAuthentication(auth);
+                    // Backward compatibility for tokens without prefix
+                    email = subject;
+                    role = AccountRole.RENTER; // Default to RENTER for old tokens
                 }
+
+                Account account = accountRepository.findByEmailAndRole(email, role)
+                        .orElseThrow(() -> new UsernameNotFoundException("Account not found: " + email));
+
+                CustomAccountPrincipal principal = new CustomAccountPrincipal(account);
+
+                UsernamePasswordAuthenticationToken auth =
+                        new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
+                auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                SecurityContextHolder.getContext().setAuthentication(auth);
 
             } catch (Exception e) {
                 System.out.println(">>> JWT validation failed: " + e.getMessage());

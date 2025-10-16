@@ -5,9 +5,11 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import team.five.evstationbasedrentalsystem.dto.request.StationRequest;
 import team.five.evstationbasedrentalsystem.dto.response.StationResponse;
 import team.five.evstationbasedrentalsystem.service.StationService;
 
@@ -15,14 +17,14 @@ import java.util.List;
 import java.util.Optional;
 
 @RestController
-@RequestMapping("/api/stations")
-@Tag(name = "Station Management", description = "APIs for managing and retrieving station information")
+@RequestMapping("/api")
+@Tag(name = "Public Station", description = "🏢 Public station information APIs")
 public class StationController {
 
     @Autowired
     private StationService stationService;
 
-    @GetMapping
+    @GetMapping("/public/stations")
     @Operation(summary = "Get all stations", description = "Retrieve all stations in the system")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Successfully retrieved all stations")
@@ -32,29 +34,61 @@ public class StationController {
         return ResponseEntity.ok(stations);
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/public/stations/{id}")
     @Operation(summary = "Get station by ID", description = "Retrieve a specific station by its ID")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Successfully retrieved the station"),
             @ApiResponse(responseCode = "404", description = "Station not found")
     })
     public ResponseEntity<StationResponse> getStationById(
-            @Parameter(description = "ID of the station to retrieve")
+            @Parameter(description = "ID of the station to retrieve", required = true)
             @PathVariable Long id) {
         Optional<StationResponse> station = stationService.getStationById(id);
         return station.map(ResponseEntity::ok)
                      .orElse(ResponseEntity.notFound().build());
     }
 
-    @GetMapping("/status/{status}")
-    @Operation(summary = "Get stations by status", description = "Retrieve stations filtered by status (ACTIVE/INACTIVE)")
+    // Admin endpoints
+    @PostMapping("/admin/stations")
+    @Operation(summary = "Create new station", description = "Create a new station (Admin only)")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Successfully retrieved stations by status")
+            @ApiResponse(responseCode = "200", description = "Successfully created the station"),
+            @ApiResponse(responseCode = "400", description = "Invalid input data"),
+            @ApiResponse(responseCode = "403", description = "Unauthorized access")
     })
-    public ResponseEntity<List<StationResponse>> getStationsByStatus(
-            @Parameter(description = "Status to filter by (ACTIVE or INACTIVE)")
-            @PathVariable String status) {
-        List<StationResponse> stations = stationService.getStationsByStatus(status.toUpperCase());
-        return ResponseEntity.ok(stations);
+    public ResponseEntity<StationResponse> createStation(
+            @Parameter(description = "Station details", required = true)
+            @Valid @RequestBody StationRequest request) {
+        return ResponseEntity.ok(stationService.createStation(request));
+    }
+
+    @PutMapping("/admin/stations/{id}")
+    @Operation(summary = "Update station", description = "Update an existing station (Admin only)")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Successfully updated the station"),
+            @ApiResponse(responseCode = "404", description = "Station not found"),
+            @ApiResponse(responseCode = "400", description = "Invalid input data"),
+            @ApiResponse(responseCode = "403", description = "Unauthorized access")
+    })
+    public ResponseEntity<StationResponse> updateStation(
+            @Parameter(description = "ID of the station to update", required = true)
+            @PathVariable Long id,
+            @Parameter(description = "Updated station details", required = true)
+            @Valid @RequestBody StationRequest request) {
+        return ResponseEntity.ok(stationService.updateStation(id, request));
+    }
+
+    @DeleteMapping("/admin/stations/{id}")
+    @Operation(summary = "Delete station", description = "Delete an existing station (Admin only)")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Successfully deleted the station"),
+            @ApiResponse(responseCode = "404", description = "Station not found"),
+            @ApiResponse(responseCode = "403", description = "Unauthorized access")
+    })
+    public ResponseEntity<Void> deleteStation(
+            @Parameter(description = "ID of the station to delete", required = true)
+            @PathVariable Long id) {
+        stationService.deleteStation(id);
+        return ResponseEntity.ok().build();
     }
 }

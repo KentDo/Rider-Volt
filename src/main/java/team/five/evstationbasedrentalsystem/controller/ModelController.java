@@ -1,0 +1,96 @@
+package team.five.evstationbasedrentalsystem.controller;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import team.five.evstationbasedrentalsystem.dto.request.ModelRequest;
+import team.five.evstationbasedrentalsystem.dto.response.ModelResponse;
+import team.five.evstationbasedrentalsystem.service.ModelService;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api")
+@RequiredArgsConstructor
+@Tag(name = "Public Vehicle", description = "🚗 Public vehicle information APIs")
+public class ModelController {
+
+    private final ModelService modelService;
+
+    // Public endpoint accessible to all users including renters
+    @GetMapping("/public/models")
+    @Operation(summary = "Get all models", description = "Retrieve all vehicle models in the system")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Successfully retrieved all models")
+    })
+    public ResponseEntity<List<ModelResponse>> getAllModels() {
+        return ResponseEntity.ok(modelService.getAllModels());
+    }
+
+    // Public endpoint accessible to all users including renters
+    @GetMapping("/public/models/{id}")
+    @Operation(summary = "Get model by ID", description = "Retrieve a specific vehicle model by its ID")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Successfully retrieved the model"),
+            @ApiResponse(responseCode = "404", description = "Model not found")
+    })
+    public ResponseEntity<ModelResponse> getModelById(
+            @Parameter(description = "ID of the model to retrieve", required = true)
+            @PathVariable Long id) {
+        return ResponseEntity.ok(modelService.getModelById(id));
+    }
+
+    // Admin-only endpoint to create a new model
+    @PostMapping("/admin/models")
+    @Operation(summary = "Create new model", description = "Create a new vehicle model (Admin only)")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "201", description = "Model created successfully"),
+            @ApiResponse(responseCode = "400", description = "Invalid input data"),
+            @ApiResponse(responseCode = "403", description = "Unauthorized access")
+    })
+    public ResponseEntity<ModelResponse> createModel(
+            @Parameter(description = "Model details", required = true)
+            @Valid @RequestBody ModelRequest request) {
+        ModelResponse response = modelService.createModel(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    // Admin-only endpoint to update an existing model
+    @PutMapping("/admin/models/{id}")
+    @Operation(summary = "Update model", description = "Update an existing vehicle model (Admin only)")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Model updated successfully"),
+            @ApiResponse(responseCode = "400", description = "Invalid input data"),
+            @ApiResponse(responseCode = "403", description = "Unauthorized access"),
+            @ApiResponse(responseCode = "404", description = "Model not found")
+    })
+    public ResponseEntity<ModelResponse> updateModel(
+            @Parameter(description = "ID of the model to update", required = true)
+            @PathVariable Long id,
+            @Parameter(description = "Updated model details", required = true)
+            @Valid @RequestBody ModelRequest request) {
+        return ResponseEntity.ok(modelService.updateModel(id, request));
+    }
+
+    // Admin-only endpoint to delete a model
+    @DeleteMapping("/admin/models/{id}")
+    @Operation(summary = "Delete model", description = "Delete a vehicle model (Admin only)")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "204", description = "Model deleted successfully"),
+            @ApiResponse(responseCode = "403", description = "Unauthorized access"),
+            @ApiResponse(responseCode = "404", description = "Model not found")
+    })
+    public ResponseEntity<Void> deleteModel(
+            @Parameter(description = "ID of the model to delete", required = true)
+            @PathVariable Long id) {
+        modelService.deleteModel(id);
+        return ResponseEntity.noContent().build();
+    }
+}

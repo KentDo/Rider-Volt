@@ -2,6 +2,16 @@ package team.five.evstationbasedrentalsystem.config;
 
 import lombok.Getter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+//app.security.permit-all-endpoints[10]=/api/public/register
+//app.security.permit-all-endpoints[11]=/api/staff/login
+//app.security.permit-all-endpoints[12]=/api/renter/login
+//app.security.permit-all-endpoints[13]=/api/admin/login
+//app.security.permit-all-endpoints[14]=/api/refresh
+//app.security.permit-all-endpoints[15]=/api/logout
+//app.security.permit-all-endpoints[16]=/api/public/stations
+//app.security.permit-all-endpoints[17]=/api/public/stations/**
+// app.security.permit-all-endpoints[18]=/api/public/models
+// app.security.permit-all-endpoints[19]=/api/public/models/**
 
 import java.util.List;
 @Getter
@@ -11,11 +21,13 @@ public class AppProperties {
     private final Swagger swagger;
     private final Security security;
     private final Cors cors;
+    private final Jwt jwt;
 
-    public AppProperties(Swagger swagger, Security security, Cors cors) {
+    public AppProperties(Swagger swagger, Security security, Cors cors, Jwt jwt) {
         this.swagger = swagger;
         this.security = security;
         this.cors = cors;
+        this.jwt = jwt;
     }
 
     public Swagger getSwagger() {
@@ -28,6 +40,10 @@ public class AppProperties {
 
     public Cors getCors() {
         return cors;
+    }
+
+    public Jwt getJwt() {
+        return jwt;
     }
 
     @Getter
@@ -89,6 +105,17 @@ public class AppProperties {
             this.allowedHeaders = allowedHeaders;
             this.exposedHeaders = exposedHeaders;
             this.maxAge = maxAge;
+        }
+    }
+
+    @Getter
+    public static class Jwt {
+        private final String secret;
+        private final long expirationMs;
+
+        public Jwt(String secret, long expirationMs) {
+            this.secret = secret;
+            this.expirationMs = expirationMs;
         }
     }
 }

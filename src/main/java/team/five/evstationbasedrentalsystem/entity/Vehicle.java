@@ -1,52 +1,65 @@
 package team.five.evstationbasedrentalsystem.entity;
 
-import team.five.evstationbasedrentalsystem.enums.VehicleStatus;
 import jakarta.persistence.*;
-import lombok.*;
-import java.math.BigDecimal;
-import java.util.List;
+import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+import lombok.Setter;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
+import team.five.evstationbasedrentalsystem.enums.VehicleStatus;
 
+import java.math.BigDecimal;
+import java.util.LinkedHashSet;
+import java.util.Set;
+
+@Getter
+@Setter
 @Entity
 @Table(name = "vehicles")
-@Data
-@EqualsAndHashCode(exclude = {"station", "bookings"})
-@NoArgsConstructor
-@AllArgsConstructor
 public class Vehicle {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "vehicle_id")
+    @Column(name = "id", nullable = false)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "station_id")
+    @NotNull
+    @Column(name = "code", nullable = false, length = Integer.MAX_VALUE)
+    private String code;
+
+    @NotNull
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
+    @JoinColumn(name = "model_id", nullable = false)
+    private Model model;
+
+    @NotNull
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
+    @JoinColumn(name = "station_id", nullable = false)
     private Station station;
 
-    @Column(name = "vehicle_type", length = 50)
+    @OneToMany(mappedBy = "vehicle")
+    private Set<Billing> billings = new LinkedHashSet<>();
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    private VehicleStatus status = VehicleStatus.AVAILABLE;
+
+    @Column(name = "vehicle_type")
     private String vehicleType;
 
-    @Column(name = "model", length = 50)
-    private String model;
-
-    @Column(name = "license_plate", length = 20)
+    @Column(name = "license_plate")
     private String licensePlate;
 
     @Column(name = "battery_level")
     private Integer batteryLevel;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "status", length = 20)
-    private VehicleStatus status = VehicleStatus.AVAILABLE;
-
     @Column(name = "price_per_day", precision = 10, scale = 2)
     private BigDecimal pricePerDay;
 
-    @Column(name = "is_active")
+    @Column(name = "is_active", nullable = false)
     private Boolean isActive = true;
 
     @Column(name = "photo_url")
     private String photoUrl;
-
-    @OneToMany(mappedBy = "vehicle", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private List<Booking> bookings;
 }

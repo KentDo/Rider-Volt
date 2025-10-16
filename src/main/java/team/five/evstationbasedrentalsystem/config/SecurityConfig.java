@@ -35,11 +35,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         // Configure endpoints that don't require authentication from app properties
                         .requestMatchers(appProperties.getSecurity().getPermitAllEndpoints().toArray(new String[0])).permitAll()
-                        // API endpoints yêu cầu xác thực
-                        .requestMatchers("/api/booking", "/api/booking/**").hasRole("USER")
-                        .requestMatchers("/api/contracts/**").hasRole("USER")
-                        .requestMatchers("/api/staff/**").hasRole("STAFF")
-                        // Tất cả yêu cầu khác cần xác thực
+                        // Public model endpoints for viewing models
+                        .requestMatchers(HttpMethod.GET, "/api/models", "/api/models/**").permitAll()
+                        // All authenticated requests are now allowed without role restrictions
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);

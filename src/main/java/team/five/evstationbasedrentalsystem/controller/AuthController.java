@@ -7,18 +7,22 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import team.five.evstationbasedrentalsystem.dto.request.LoginRequest;
+import team.five.evstationbasedrentalsystem.dto.request.login.AdminLoginRequest;
+import team.five.evstationbasedrentalsystem.dto.request.login.RenterLoginRequest;
 import team.five.evstationbasedrentalsystem.dto.request.RefreshRequest;
 import team.five.evstationbasedrentalsystem.dto.request.RegisterRequest;
-import team.five.evstationbasedrentalsystem.dto.request.StaffLoginRequest;
-import team.five.evstationbasedrentalsystem.dto.response.AuthTokensResponse;
+import team.five.evstationbasedrentalsystem.dto.request.login.StaffLoginRequest;
+import team.five.evstationbasedrentalsystem.dto.response.login.AdminAuthResponse;
+import team.five.evstationbasedrentalsystem.dto.response.login.RenterAuthResponse;
 import team.five.evstationbasedrentalsystem.dto.response.RegisterResponse;
-import team.five.evstationbasedrentalsystem.dto.response.StaffAuthResponse;
+import team.five.evstationbasedrentalsystem.dto.response.login.StaffAuthResponse;
+import team.five.evstationbasedrentalsystem.entity.Account;
 import team.five.evstationbasedrentalsystem.entity.RefreshToken;
+import team.five.evstationbasedrentalsystem.service.login.AdminLoginService;
 import team.five.evstationbasedrentalsystem.service.AuthService;
-import team.five.evstationbasedrentalsystem.service.LoginService;
+import team.five.evstationbasedrentalsystem.service.login.RenterLoginService;
 import team.five.evstationbasedrentalsystem.service.RefreshTokenService;
-import team.five.evstationbasedrentalsystem.service.StaffLoginService;
+import team.five.evstationbasedrentalsystem.service.login.StaffLoginService;
 import team.five.evstationbasedrentalsystem.util.JwtUtil;
 
 @RestController
@@ -28,15 +32,16 @@ import team.five.evstationbasedrentalsystem.util.JwtUtil;
 public class AuthController {
 
     private final AuthService authService;
-    private final LoginService loginService;
+    private final RenterLoginService renterLoginService;
     private final StaffLoginService staffLoginService;
+    private final AdminLoginService adminLoginService;
     private final RefreshTokenService refreshTokenService;
     private final JwtUtil jwtUtil;
 
-    @PostMapping("/register")
-    @Operation(summary = "Register new user", description = "Create a new user account")
+    @PostMapping("/public/register")
+    @Operation(summary = "Register new renter", description = "Create a new renter account")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "User registered successfully"),
+            @ApiResponse(responseCode = "200", description = "Renter registered successfully"),
             @ApiResponse(responseCode = "400", description = "Invalid registration data")
     })
     public ResponseEntity<RegisterResponse> register(@RequestBody RegisterRequest req) {
@@ -58,20 +63,43 @@ public class AuthController {
                 result.accessToken(),
                 staff.getName(),
                 staff.getId(),
-                staff.getStation().getId()
+                staff.getStation() != null ? staff.getStation().getId() : null
         ));
     }
 
-    @PostMapping("/login")
-    @Operation(summary = "User login", description = "Authenticate user and return access and refresh tokens")
+    @PostMapping("/renter/login")
+    @Operation(summary = "Renter login", description = "Authenticate renter and return access and refresh tokens")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Login successful"),
             @ApiResponse(responseCode = "401", description = "Invalid credentials")
     })
-    public ResponseEntity<AuthTokensResponse> login(@RequestBody LoginRequest req) {
-        var pair = loginService.authenticate(req.getEmail(), req.getPassword());
-        return ResponseEntity.ok(new AuthTokensResponse(
-                "Login successful", pair.accessToken(), pair.refreshToken(), pair.user().getFullName()
+    public ResponseEntity<RenterAuthResponse> renterLogin(@RequestBody RenterLoginRequest req) {
+        var pair = renterLoginService.authenticate(req.getEmail(), req.getPassword());
+        Account renter = pair.renter();
+        return ResponseEntity.ok(new RenterAuthResponse(
+                "Login successful",
+                pair.accessToken(),
+                pair.refreshToken(),
+                renter.getName(),
+                renter.getStatus()
+        ));
+    }
+
+    @PostMapping("/admin/login")
+    @Operation(summary = "Admin login", description = "Authenticate admin and return access and refresh tokens")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Login successful"),
+            @ApiResponse(responseCode = "401", description = "Invalid credentials")
+    })
+    public ResponseEntity<AdminAuthResponse> adminLogin(@RequestBody AdminLoginRequest req) {
+        var pair = adminLoginService.authenticate(req.getEmail(), req.getPassword());
+        Account admin = pair.admin();
+        return ResponseEntity.ok(new AdminAuthResponse(
+                "Login successful",
+                pair.accessToken(),
+                pair.refreshToken(),
+                admin.getName(),
+                admin.getId()
         ));
     }
 
@@ -81,18 +109,23 @@ public class AuthController {
             @ApiResponse(responseCode = "200", description = "Token refreshed successfully"),
             @ApiResponse(responseCode = "401", description = "Invalid or expired refresh token")
     })
-    public ResponseEntity<AuthTokensResponse> refresh(@RequestBody RefreshRequest req) {
+    public ResponseEntity<RenterAuthResponse> refresh(@RequestBody RefreshRequest req) {
         RefreshToken rt = refreshTokenService.validate(req.getRefreshToken())
                 .orElseThrow(() -> new RuntimeException("Invalid or expired refresh token"));
 
-        // Có thể rotate (tạo refresh mới và revoke cái cũ) – an toàn hơn:
-        refreshTokenService.revoke(rt.getToken());
-        String newAccess = jwtUtil.generateToken(rt.getUser().getEmail());
-        String newRefresh = refreshTokenService.create(rt.getUser()).getToken();
-        String userName = jwtUtil.generateToken(rt.getUser().getFullName());
+        Account account = rt.getAccount();
 
-        return ResponseEntity.ok(new AuthTokensResponse(
-                "Token refreshed", newAccess, newRefresh, userName
+        // Revoke old refresh token and create new ones
+        refreshTokenService.revoke(rt.getToken());
+        String newAccessToken = jwtUtil.generateToken("RENTER:" + account.getEmail());
+        String newRefreshToken = refreshTokenService.create(account).getToken();
+
+        return ResponseEntity.ok(new RenterAuthResponse(
+                "Token refreshed",
+                newAccessToken,
+                newRefreshToken,
+                account.getName(),
+                account.getStatus()
         ));
     }
 
@@ -103,7 +136,7 @@ public class AuthController {
             @ApiResponse(responseCode = "400", description = "Invalid refresh token")
     })
     public ResponseEntity<String> logout(@RequestBody RefreshRequest req) {
-        // Chỉ cần revoke refresh token (hoặc xóa tất cả refresh của user nếu muốn "logout all devices")
+        // Revoke refresh token
         refreshTokenService.revoke(req.getRefreshToken());
         return ResponseEntity.ok("Logged out");
     }

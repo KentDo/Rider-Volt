@@ -1,40 +1,50 @@
 package team.five.evstationbasedrentalsystem.config;
 
-import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Components;
-import io.swagger.v3.oas.models.security.SecurityRequirement;
-import io.swagger.v3.oas.models.security.SecurityScheme;
+import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.License;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
-import org.springframework.beans.factory.annotation.Autowired;
+import io.swagger.v3.oas.models.tags.Tag;
+import org.springdoc.core.models.GroupedOpenApi;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Configuration
 public class SwaggerConfig {
 
     private final AppProperties appProperties;
 
-    @Autowired
     public SwaggerConfig(AppProperties appProperties) {
         this.appProperties = appProperties;
     }
 
     @Bean
-    public OpenAPI customOpenAPI() {
-        final String securitySchemeName = "bearerAuth";
+    public OpenAPI openAPI() {
+        // Tạo danh sách các server từ cấu hình
+        List<Server> servers = new ArrayList<>();
+        if (appProperties.getSwagger().getServers() != null) {
+            appProperties.getSwagger().getServers().forEach(server -> {
+                servers.add(new Server().url(server.getUrl()).description(server.getDescription()));
+            });
+        }
 
-        // Convert the server configurations from AppProperties to Swagger Server objects
-        List<Server> servers = appProperties.getSwagger().getServers().stream()
-                .map(serverConfig -> new Server()
-                        .url(serverConfig.getUrl())
-                        .description(serverConfig.getDescription()))
-                .collect(Collectors.toList());
+        // Cấu hình security scheme (JWT)
+        SecurityScheme securityScheme = new SecurityScheme()
+                .type(SecurityScheme.Type.HTTP)
+                .scheme("bearer")
+                .bearerFormat("JWT")
+                .in(SecurityScheme.In.HEADER)
+                .name("Authorization");
+
+        SecurityRequirement securityRequirement = new SecurityRequirement().addList("Bearer Authentication");
+
 
         return new OpenAPI()
                 .info(new Info()
@@ -47,17 +57,45 @@ public class SwaggerConfig {
                         .license(new License()
                                 .name(appProperties.getSwagger().getLicenseName())
                                 .url(appProperties.getSwagger().getLicenseUrl())))
+                .servers(servers)
+
                 .components(new Components()
-                        .addSecuritySchemes(securitySchemeName,
-                                new SecurityScheme()
-                                        .type(SecurityScheme.Type.HTTP)
-                                        .scheme("bearer")
-                                        .bearerFormat("JWT")
-                        )
-                )
-                // Không bắt buộc áp dụng security cho tất cả các endpoints
-                // Các controllers sẽ tự quy định endpoints nào yêu cầu JWT authentication
-                // .addSecurityItem(new SecurityRequirement().addList(securitySchemeName))
-                .servers(servers);
+                        .addSecuritySchemes("Bearer Authentication", securityScheme))
+                .addSecurityItem(securityRequirement);
+    }
+    @Configuration
+    public class SwaggerGroupConfig {
+
+        @Bean
+        public GroupedOpenApi guestApi() {
+            return GroupedOpenApi.builder()
+                    .group("Guest APIs")
+                    .pathsToMatch("/api/public/**")
+                    .build();
+        }
+
+        @Bean
+        public GroupedOpenApi renterApi() {
+            return GroupedOpenApi.builder()
+                    .group("Renter APIs")
+                    .pathsToMatch("/api/renter/**")
+                    .build();
+        }
+
+        @Bean
+        public GroupedOpenApi staffApi() {
+            return GroupedOpenApi.builder()
+                    .group("Staff APIs")
+                    .pathsToMatch("/api/staff/**")
+                    .build();
+        }
+
+        @Bean
+        public GroupedOpenApi adminApi() {
+            return GroupedOpenApi.builder()
+                    .group("Admin APIs")
+                    .pathsToMatch("/api/admin/**")
+                    .build();
+        }
     }
 }

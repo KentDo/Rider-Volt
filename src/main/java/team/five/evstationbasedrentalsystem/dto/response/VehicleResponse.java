@@ -3,13 +3,14 @@ package team.five.evstationbasedrentalsystem.dto.response;
 import lombok.Getter;
 import lombok.Setter;
 import team.five.evstationbasedrentalsystem.entity.Vehicle;
+
 import java.math.BigDecimal;
 
 @Getter
 @Setter
 public class VehicleResponse {
     private Long vehicleId;
-    private Long stationId;           // ✅ đổi từ Integer → Long (trùng với kiểu trong Station)
+    private Long stationId;
     private String vehicleType;
     private String model;
     private String licensePlate;
@@ -25,21 +26,19 @@ public class VehicleResponse {
 
     public VehicleResponse(Vehicle vehicle) {
         this.vehicleId = vehicle.getId();
-        this.stationId = vehicle.getStation() != null ? vehicle.getStation().getId() : null;  // ✅ fix type mismatch
+        this.stationId = vehicle.getStation() != null ? vehicle.getStation().getId() : null;
         this.vehicleType = vehicle.getVehicleType();
-        this.model = vehicle.getModel();
+        this.model = vehicle.getModel() != null ? vehicle.getModel().getName() : null;
         this.licensePlate = vehicle.getLicensePlate();
         this.batteryLevel = vehicle.getBatteryLevel();
-        this.pricePerDay = vehicle.getPricePerDay();
-        this.status = vehicle.getStatus() != null ? vehicle.getStatus().name() : null;       // ✅ convert enum → string
+        this.status = vehicle.getStatus() != null ? vehicle.getStatus().name() : null;
         this.isActive = vehicle.getIsActive();
         this.pricePerDay = vehicle.getPricePerDay();
         this.imageUrl = vehicle.getPhotoUrl();
         if (vehicle.getStation() != null) {
-            this.stationName = vehicle.getStation().getStationName();
+            this.stationName = vehicle.getStation().getName();
             this.stationAddress = vehicle.getStation().getAddress();
-            this.stationLatitude = vehicle.getStation().getLatitude();
-            this.stationLongitude = vehicle.getStation().getLongitude();
+
         }
     }
 }
