@@ -24,6 +24,8 @@ import team.five.evstationbasedrentalsystem.service.login.RenterLoginService;
 import team.five.evstationbasedrentalsystem.service.RefreshTokenService;
 import team.five.evstationbasedrentalsystem.service.login.StaffLoginService;
 import team.five.evstationbasedrentalsystem.util.JwtUtil;
+import jakarta.servlet.http.HttpServletRequest;
+import team.five.evstationbasedrentalsystem.service.*;
 
 @RestController
 @RequestMapping("/api")
@@ -37,18 +39,30 @@ public class AuthController {
     private final AdminLoginService adminLoginService;
     private final RefreshTokenService refreshTokenService;
     private final JwtUtil jwtUtil;
+    private final RecaptchaService recaptchaService; // 👈 thêm dòng này
 
+    // 🔹 Register
     @PostMapping("/public/register")
-    @Operation(summary = "Register new renter", description = "Create a new renter account")
+    @Operation(summary = "Register new user", description = "Create a new user account (with reCAPTCHA verification)")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Renter registered successfully"),
-            @ApiResponse(responseCode = "400", description = "Invalid registration data")
+            @ApiResponse(responseCode = "400", description = "Invalid registration data or reCAPTCHA failed")
     })
-    public ResponseEntity<RegisterResponse> register(@RequestBody RegisterRequest req) {
+    public ResponseEntity<RegisterResponse> register(@RequestBody RegisterRequest req, HttpServletRequest request) {
+        String clientIp = getClientIp(request);
+        boolean validCaptcha = recaptchaService.verify(req.getRecaptchaToken(), clientIp);
+
+        if (!validCaptcha) {
+            return ResponseEntity.badRequest().body(
+                    new RegisterResponse("Invalid reCAPTCHA", null)
+            );
+        }
+
         Long id = authService.register(req);
         return ResponseEntity.ok(new RegisterResponse("Registered successfully", id));
     }
 
+    // 🔹 Staff Login (không cần reCAPTCHA)
     @PostMapping("/staff/login")
     @Operation(summary = "Staff login", description = "Authenticate staff member and return access token")
     @ApiResponses(value = {
@@ -67,13 +81,23 @@ public class AuthController {
         ));
     }
 
+    // 🔹 User Login
     @PostMapping("/renter/login")
-    @Operation(summary = "Renter login", description = "Authenticate renter and return access and refresh tokens")
+    @Operation(summary = "Renter login", description = "Authenticate renter and return access and refresh tokens (with reCAPTCHA verification)")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Login successful"),
+            @ApiResponse(responseCode = "400", description = "Invalid reCAPTCHA"),
             @ApiResponse(responseCode = "401", description = "Invalid credentials")
     })
-    public ResponseEntity<RenterAuthResponse> renterLogin(@RequestBody RenterLoginRequest req) {
+    public ResponseEntity<RenterAuthResponse> renterLogin(@RequestBody RenterLoginRequest req, HttpServletRequest request) {
+        String clientIp = getClientIp(request);
+        boolean validCaptcha = recaptchaService.verify(req.getRecaptchaToken(), clientIp);
+
+        if (!validCaptcha) {
+            return ResponseEntity.badRequest().body(
+                    new RenterAuthResponse("Invalid reCAPTCHA", null, null, null,null)
+            );
+        }
         var pair = renterLoginService.authenticate(req.getEmail(), req.getPassword());
         Account renter = pair.renter();
         return ResponseEntity.ok(new RenterAuthResponse(
@@ -103,6 +127,7 @@ public class AuthController {
         ));
     }
 
+    // 🔹 Refresh token
     @PostMapping("/refresh")
     @Operation(summary = "Refresh access token", description = "Get new access and refresh tokens using refresh token")
     @ApiResponses(value = {
@@ -129,6 +154,7 @@ public class AuthController {
         ));
     }
 
+    // 🔹 Logout
     @PostMapping("/logout")
     @Operation(summary = "User logout", description = "Revoke refresh token and logout user")
     @ApiResponses(value = {
@@ -139,5 +165,11 @@ public class AuthController {
         // Revoke refresh token
         refreshTokenService.revoke(req.getRefreshToken());
         return ResponseEntity.ok("Logged out");
+    }
+
+    private String getClientIp(HttpServletRequest request) {
+        String header = request.getHeader("X-Forwarded-For");
+        if (header != null && !header.isBlank()) return header.split(",")[0].trim();
+        return request.getRemoteAddr();
     }
 }

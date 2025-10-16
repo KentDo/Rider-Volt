@@ -6,4 +6,5 @@ import lombok.Data;
 public class StaffLoginRequest {
     private String email;
     private String password;
+    private String recaptchaToken;
 }
