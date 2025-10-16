@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import team.five.evstationbasedrentalsystem.dto.request.ModelRequest;
 import team.five.evstationbasedrentalsystem.dto.response.ModelResponse;
@@ -49,6 +50,7 @@ public class ModelController {
 
     // Admin-only endpoint to create a new model
     @PostMapping("/admin/models")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Create new model", description = "Create a new vehicle model (Admin only)")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Model created successfully"),
@@ -64,6 +66,7 @@ public class ModelController {
 
     // Admin-only endpoint to update an existing model
     @PutMapping("/admin/models/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Update model", description = "Update an existing vehicle model (Admin only)")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Model updated successfully"),
@@ -81,6 +84,7 @@ public class ModelController {
 
     // Admin-only endpoint to delete a model
     @DeleteMapping("/admin/models/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Delete model", description = "Delete a vehicle model (Admin only)")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "Model deleted successfully"),

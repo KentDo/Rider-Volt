@@ -7,6 +7,7 @@ import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 import team.five.evstationbasedrentalsystem.enums.AccountRole;
 import team.five.evstationbasedrentalsystem.enums.AccountStatus;
+import team.five.evstationbasedrentalsystem.util.AccountRoleConverter;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -59,14 +60,14 @@ public class Account {
     private Station station;
 
     @NotNull
-    @Enumerated(EnumType.STRING)
     @ColumnDefault("'RENTER'")
     @Column(name = "role", nullable = false)
+    @Convert(converter = AccountRoleConverter.class)
     private AccountRole role = AccountRole.RENTER;
 
     @NotNull
-    @Enumerated(EnumType.STRING)
     @ColumnDefault("'INACTIVE'")
     @Column(name = "is_active", nullable = false)
+    @Enumerated(EnumType.STRING)
     private AccountStatus status = AccountStatus.INACTIVE;
 }

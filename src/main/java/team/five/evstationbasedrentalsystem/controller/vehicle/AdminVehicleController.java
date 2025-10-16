@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import team.five.evstationbasedrentalsystem.dto.request.vehicle.VehicleCreateRequest;
 import team.five.evstationbasedrentalsystem.dto.request.vehicle.VehicleUpdateRequest;
@@ -22,6 +23,7 @@ import java.util.Optional;
 @RestController
 @RequestMapping("/api/admin/vehicles")
 @Tag(name = "Admin - Vehicle Management", description = "👨‍💼 Administrator vehicle management APIs")
+@PreAuthorize("hasRole('ADMIN')")
 public class AdminVehicleController {
 
     @Autowired

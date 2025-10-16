@@ -7,8 +7,9 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import team.five.evstationbasedrentalsystem.entity.Billing;
+import team.five.evstationbasedrentalsystem.dto.response.billing.AdminBillingResponse;
 import team.five.evstationbasedrentalsystem.service.billing.AdminBillingService;
 
 import java.util.List;
@@ -16,6 +17,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/admin/billings")
 @RequiredArgsConstructor
+@PreAuthorize("hasRole('ADMIN')")
 @Tag(name = "Admin - Billing Management", description = "👨‍💼 Administrator billing management APIs")
 public class AdminBillingController {
     private final AdminBillingService adminBillingService;
@@ -27,7 +29,7 @@ public class AdminBillingController {
             @ApiResponse(responseCode = "403", description = "Unauthorized access"),
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
-    public ResponseEntity<List<Billing>> getAllBillings() {
+    public ResponseEntity<List<AdminBillingResponse>> getAllBillings() {
         return ResponseEntity.ok(adminBillingService.getAllBillings());
     }
 
@@ -39,7 +41,7 @@ public class AdminBillingController {
             @ApiResponse(responseCode = "403", description = "Unauthorized access"),
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
-    public ResponseEntity<Billing> getBillingById(
+    public ResponseEntity<AdminBillingResponse> getBillingById(
             @Parameter(description = "ID of the billing record to retrieve", required = true)
             @PathVariable Long id) {
         return ResponseEntity.ok(adminBillingService.getBillingById(id));

@@ -2,24 +2,30 @@ package team.five.evstationbasedrentalsystem.service.billing;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import team.five.evstationbasedrentalsystem.dto.response.billing.AdminBillingResponse;
 import team.five.evstationbasedrentalsystem.entity.Billing;
 import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
 import team.five.evstationbasedrentalsystem.repository.BillingRepository;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class AdminBillingService {
     private final BillingRepository billingRepository;
 
-    public List<Billing> getAllBillings() {
-        return billingRepository.findAll();
+    public List<AdminBillingResponse> getAllBillings() {
+        return billingRepository.findAll()
+                .stream()
+                .map(AdminBillingResponse::new)
+                .collect(Collectors.toList());
     }
 
-    public Billing getBillingById(Long id) {
-        return billingRepository.findById(id)
+    public AdminBillingResponse getBillingById(Long id) {
+        Billing billing = billingRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Billing not found with id: " + id));
+        return new AdminBillingResponse(billing);
     }
 
     public void deleteBilling(Long id) {

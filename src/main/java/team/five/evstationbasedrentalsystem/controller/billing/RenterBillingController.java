@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import team.five.evstationbasedrentalsystem.dto.request.billing.CreateBillingRequest;
@@ -20,6 +21,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/renter/billings")
 @RequiredArgsConstructor
+@PreAuthorize("hasRole('RENTER')")
 @Tag(name = "Renter - Billing", description = "👤 Renter billing and payment APIs")
 public class RenterBillingController {
     private final RenterBillingService renterBillingService;

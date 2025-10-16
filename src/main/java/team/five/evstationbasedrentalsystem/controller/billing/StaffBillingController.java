@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import team.five.evstationbasedrentalsystem.dto.request.billing.StaffBillingRequest;
@@ -21,6 +22,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/staff/billings")
 @RequiredArgsConstructor
+@PreAuthorize("hasRole('STAFF')")
 @Tag(name = "Staff - Billing Management", description = "👷 Staff billing management APIs")
 public class StaffBillingController {
     private final StaffBillingService staffBillingService;

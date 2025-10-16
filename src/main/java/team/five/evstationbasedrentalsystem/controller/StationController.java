@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import team.five.evstationbasedrentalsystem.dto.request.StationRequest;
 import team.five.evstationbasedrentalsystem.dto.response.StationResponse;
@@ -50,6 +51,7 @@ public class StationController {
 
     // Admin endpoints
     @PostMapping("/admin/stations")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Create new station", description = "Create a new station (Admin only)")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Successfully created the station"),
@@ -63,6 +65,7 @@ public class StationController {
     }
 
     @PutMapping("/admin/stations/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Update station", description = "Update an existing station (Admin only)")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Successfully updated the station"),
@@ -79,6 +82,7 @@ public class StationController {
     }
 
     @DeleteMapping("/admin/stations/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Delete station", description = "Delete an existing station (Admin only)")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Successfully deleted the station"),

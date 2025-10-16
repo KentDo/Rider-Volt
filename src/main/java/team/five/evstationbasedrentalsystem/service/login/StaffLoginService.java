@@ -17,7 +17,7 @@ public class StaffLoginService {
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
     public AuthResult authenticate(String email, String password) {
-        Account staff = accountRepository.findByEmailAndRole(email, AccountRole.STAFF)
+        Account staff = accountRepository.findByEmailAndRole(email, AccountRole.STAFF.name())
                 .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
 
         // Accept either bcrypt-hashed or plain text (legacy data)

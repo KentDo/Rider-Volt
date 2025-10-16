@@ -73,7 +73,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     role = AccountRole.RENTER; // Default to RENTER for old tokens
                 }
 
-                Account account = accountRepository.findByEmailAndRole(email, role)
+                Account account = accountRepository.findByEmailAndRole(email, role.name())
                         .orElseThrow(() -> new UsernameNotFoundException("Account not found: " + email));
 
                 CustomAccountPrincipal principal = new CustomAccountPrincipal(account);
