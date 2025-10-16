@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -15,10 +16,7 @@ import team.five.evstationbasedrentalsystem.dto.response.AuthTokensResponse;
 import team.five.evstationbasedrentalsystem.dto.response.RegisterResponse;
 import team.five.evstationbasedrentalsystem.dto.response.StaffAuthResponse;
 import team.five.evstationbasedrentalsystem.entity.RefreshToken;
-import team.five.evstationbasedrentalsystem.service.AuthService;
-import team.five.evstationbasedrentalsystem.service.LoginService;
-import team.five.evstationbasedrentalsystem.service.RefreshTokenService;
-import team.five.evstationbasedrentalsystem.service.StaffLoginService;
+import team.five.evstationbasedrentalsystem.service.*;
 import team.five.evstationbasedrentalsystem.util.JwtUtil;
 
 @RestController
@@ -32,18 +30,30 @@ public class AuthController {
     private final StaffLoginService staffLoginService;
     private final RefreshTokenService refreshTokenService;
     private final JwtUtil jwtUtil;
+    private final RecaptchaService recaptchaService; // 👈 thêm dòng này
 
+    // 🔹 Register
     @PostMapping("/register")
-    @Operation(summary = "Register new user", description = "Create a new user account")
+    @Operation(summary = "Register new user", description = "Create a new user account (with reCAPTCHA verification)")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "User registered successfully"),
-            @ApiResponse(responseCode = "400", description = "Invalid registration data")
+            @ApiResponse(responseCode = "400", description = "Invalid registration data or reCAPTCHA failed")
     })
-    public ResponseEntity<RegisterResponse> register(@RequestBody RegisterRequest req) {
+    public ResponseEntity<RegisterResponse> register(@RequestBody RegisterRequest req, HttpServletRequest request) {
+        String clientIp = getClientIp(request);
+        boolean validCaptcha = recaptchaService.verify(req.getRecaptchaToken(), clientIp);
+
+        if (!validCaptcha) {
+            return ResponseEntity.badRequest().body(
+                    new RegisterResponse("Invalid reCAPTCHA", null)
+            );
+        }
+
         Long id = authService.register(req);
         return ResponseEntity.ok(new RegisterResponse("Registered successfully", id));
     }
 
+    // 🔹 Staff Login (không cần reCAPTCHA)
     @PostMapping("/staff/login")
     @Operation(summary = "Staff login", description = "Authenticate staff member and return access token")
     @ApiResponses(value = {
@@ -62,19 +72,31 @@ public class AuthController {
         ));
     }
 
+    // 🔹 User Login
     @PostMapping("/login")
-    @Operation(summary = "User login", description = "Authenticate user and return access and refresh tokens")
+    @Operation(summary = "User login", description = "Authenticate user and return access and refresh tokens (with reCAPTCHA verification)")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Login successful"),
+            @ApiResponse(responseCode = "400", description = "Invalid reCAPTCHA"),
             @ApiResponse(responseCode = "401", description = "Invalid credentials")
     })
-    public ResponseEntity<AuthTokensResponse> login(@RequestBody LoginRequest req) {
+    public ResponseEntity<AuthTokensResponse> login(@RequestBody LoginRequest req, HttpServletRequest request) {
+        String clientIp = getClientIp(request);
+        boolean validCaptcha = recaptchaService.verify(req.getRecaptchaToken(), clientIp);
+
+        if (!validCaptcha) {
+            return ResponseEntity.badRequest().body(
+                    new AuthTokensResponse("Invalid reCAPTCHA", null, null, null)
+            );
+        }
+
         var pair = loginService.authenticate(req.getEmail(), req.getPassword());
         return ResponseEntity.ok(new AuthTokensResponse(
                 "Login successful", pair.accessToken(), pair.refreshToken(), pair.user().getFullName()
         ));
     }
 
+    // 🔹 Refresh token
     @PostMapping("/refresh")
     @Operation(summary = "Refresh access token", description = "Get new access and refresh tokens using refresh token")
     @ApiResponses(value = {
@@ -85,7 +107,6 @@ public class AuthController {
         RefreshToken rt = refreshTokenService.validate(req.getRefreshToken())
                 .orElseThrow(() -> new RuntimeException("Invalid or expired refresh token"));
 
-        // Có thể rotate (tạo refresh mới và revoke cái cũ) – an toàn hơn:
         refreshTokenService.revoke(rt.getToken());
         String newAccess = jwtUtil.generateToken(rt.getUser().getEmail());
         String newRefresh = refreshTokenService.create(rt.getUser()).getToken();
@@ -96,6 +117,7 @@ public class AuthController {
         ));
     }
 
+    // 🔹 Logout
     @PostMapping("/logout")
     @Operation(summary = "User logout", description = "Revoke refresh token and logout user")
     @ApiResponses(value = {
@@ -103,8 +125,13 @@ public class AuthController {
             @ApiResponse(responseCode = "400", description = "Invalid refresh token")
     })
     public ResponseEntity<String> logout(@RequestBody RefreshRequest req) {
-        // Chỉ cần revoke refresh token (hoặc xóa tất cả refresh của user nếu muốn "logout all devices")
         refreshTokenService.revoke(req.getRefreshToken());
         return ResponseEntity.ok("Logged out");
+    }
+
+    private String getClientIp(HttpServletRequest request) {
+        String header = request.getHeader("X-Forwarded-For");
+        if (header != null && !header.isBlank()) return header.split(",")[0].trim();
+        return request.getRemoteAddr();
     }
 }
