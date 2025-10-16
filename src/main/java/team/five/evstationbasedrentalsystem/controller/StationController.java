@@ -24,7 +24,7 @@ public class StationController {
     @Autowired
     private StationService stationService;
 
-    @GetMapping("/public/stations")
+    @GetMapping("/stations")
     @Operation(summary = "Get all stations", description = "Retrieve all stations in the system")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Successfully retrieved all stations")
@@ -34,7 +34,7 @@ public class StationController {
         return ResponseEntity.ok(stations);
     }
 
-    @GetMapping("/public/stations/{id}")
+    @GetMapping("/stations/{id}")
     @Operation(summary = "Get station by ID", description = "Retrieve a specific station by its ID")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Successfully retrieved the station"),

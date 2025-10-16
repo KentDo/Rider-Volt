@@ -29,8 +29,6 @@ public class RenterBillingResponse {
         this.renterName = billing.getRenter().getName();
         this.vehicleId = billing.getVehicle().getId();
         this.vehicleModel = billing.getVehicle().getModel().getName();
-        this.vehicleLicensePlate = billing.getVehicle().getLicensePlate();
-        this.vehiclePhotoUrl = billing.getVehicle().getPhotoUrl();
         this.rentedDay = billing.getRentedDay();
         this.bookingTime = billing.getBookingTime();
         this.startTime = billing.getStartTime();

@@ -14,10 +14,8 @@ public class VehicleResponse {
     private String vehicleType;
     private String model;
     private String licensePlate;
-    private Integer batteryLevel;
     private String status;
     private BigDecimal pricePerDay;
-    private Boolean isActive;
     private String imageUrl;
     private String stationName;
     private String stationAddress;
@@ -27,14 +25,8 @@ public class VehicleResponse {
     public VehicleResponse(Vehicle vehicle) {
         this.vehicleId = vehicle.getId();
         this.stationId = vehicle.getStation() != null ? vehicle.getStation().getId() : null;
-        this.vehicleType = vehicle.getVehicleType();
         this.model = vehicle.getModel() != null ? vehicle.getModel().getName() : null;
-        this.licensePlate = vehicle.getLicensePlate();
-        this.batteryLevel = vehicle.getBatteryLevel();
         this.status = vehicle.getStatus() != null ? vehicle.getStatus().name() : null;
-        this.isActive = vehicle.getIsActive();
-        this.pricePerDay = vehicle.getPricePerDay();
-        this.imageUrl = vehicle.getPhotoUrl();
         if (vehicle.getStation() != null) {
             this.stationName = vehicle.getStation().getName();
             this.stationAddress = vehicle.getStation().getAddress();

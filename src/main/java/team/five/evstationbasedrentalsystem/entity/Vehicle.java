@@ -45,21 +45,4 @@ public class Vehicle {
     @Column(name = "status", nullable = false)
     private VehicleStatus status = VehicleStatus.AVAILABLE;
 
-    @Column(name = "vehicle_type")
-    private String vehicleType;
-
-    @Column(name = "license_plate")
-    private String licensePlate;
-
-    @Column(name = "battery_level")
-    private Integer batteryLevel;
-
-    @Column(name = "price_per_day", precision = 10, scale = 2)
-    private BigDecimal pricePerDay;
-
-    @Column(name = "is_active", nullable = false)
-    private Boolean isActive = true;
-
-    @Column(name = "photo_url")
-    private String photoUrl;
 }

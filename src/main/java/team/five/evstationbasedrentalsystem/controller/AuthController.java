@@ -42,7 +42,7 @@ public class AuthController {
     private final RecaptchaService recaptchaService; // 👈 thêm dòng này
 
     // 🔹 Register
-    @PostMapping("/public/register")
+    @PostMapping("/register")
     @Operation(summary = "Register new user", description = "Create a new user account (with reCAPTCHA verification)")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Renter registered successfully"),

@@ -25,7 +25,7 @@ public class ModelController {
     private final ModelService modelService;
 
     // Public endpoint accessible to all users including renters
-    @GetMapping("/public/models")
+    @GetMapping("/models")
     @Operation(summary = "Get all models", description = "Retrieve all vehicle models in the system")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Successfully retrieved all models")
@@ -35,7 +35,7 @@ public class ModelController {
     }
 
     // Public endpoint accessible to all users including renters
-    @GetMapping("/public/models/{id}")
+    @GetMapping("/models/{id}")
     @Operation(summary = "Get model by ID", description = "Retrieve a specific vehicle model by its ID")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Successfully retrieved the model"),

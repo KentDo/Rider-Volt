@@ -14,7 +14,6 @@ public class StaffBillingResponse {
     private String renterEmail;
     private Long vehicleId;
     private String vehicleModel;
-    private String vehicleLicensePlate;
     private Integer rentedDay;
     private Instant bookingTime;
     private Instant startTime;
@@ -30,7 +29,6 @@ public class StaffBillingResponse {
         this.renterEmail = billing.getRenter().getEmail();
         this.vehicleId = billing.getVehicle().getId();
         this.vehicleModel = billing.getVehicle().getModel().getName();
-        this.vehicleLicensePlate = billing.getVehicle().getLicensePlate();
         this.rentedDay = billing.getRentedDay();
         this.bookingTime = billing.getBookingTime();
         this.startTime = billing.getStartTime();

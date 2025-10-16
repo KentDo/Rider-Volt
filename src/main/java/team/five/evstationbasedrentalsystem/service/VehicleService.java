@@ -32,65 +32,9 @@ public class VehicleService {
     @Autowired
     private ModelRepository modelRepository;
 
-    // Public methods for viewing vehicles
-    public List<VehicleResponse> getAllVehicles() {
-        return vehicleRepository.findByIsActiveTrue()
-            .stream()
-            .map(VehicleResponse::new)
-            .collect(Collectors.toList());
-    }
-
-    public Optional<VehicleResponse> getVehicleById(Long vehicleId) {
-        return vehicleRepository.findById(vehicleId)
-            .filter(vehicle -> vehicle.getIsActive())
-            .map(VehicleResponse::new);
-    }
 
     public List<VehicleResponse> getVehiclesByStation(Long stationId) {
         return vehicleRepository.findAvailableVehiclesByStation(stationId, VehicleStatus.AVAILABLE)
-            .stream()
-            .map(VehicleResponse::new)
-            .collect(Collectors.toList());
-    }
-
-    public List<VehicleResponse> getVehiclesByStatus(String status) {
-        try {
-            VehicleStatus vehicleStatus = VehicleStatus.valueOf(status.toUpperCase());
-            return vehicleRepository.findByStatus(vehicleStatus)
-                .stream()
-                .filter(vehicle -> vehicle.getIsActive())
-                .map(VehicleResponse::new)
-                .collect(Collectors.toList());
-        } catch (IllegalArgumentException e) {
-            // If status is not a valid enum value, return empty list
-            return List.of();
-        }
-    }
-
-    public List<VehicleResponse> getVehiclesByType(String vehicleType) {
-        return vehicleRepository.findByVehicleType(vehicleType)
-            .stream()
-            .filter(vehicle -> vehicle.getIsActive())
-            .map(VehicleResponse::new)
-            .collect(Collectors.toList());
-    }
-
-    public List<VehicleResponse> getLowBatteryVehicles(Integer batteryThreshold) {
-        return vehicleRepository.findByBatteryLevelLessThanAndIsActiveTrue(batteryThreshold)
-            .stream()
-            .map(VehicleResponse::new)
-            .collect(Collectors.toList());
-    }
-
-    public List<VehicleResponse> getHighBatteryVehicles(Integer batteryThreshold) {
-        return vehicleRepository.findByBatteryLevelGreaterThanEqualAndIsActiveTrue(batteryThreshold)
-            .stream()
-            .map(VehicleResponse::new)
-            .collect(Collectors.toList());
-    }
-
-    public List<VehicleResponse> getVehiclesByMaxPrice(BigDecimal maxPrice) {
-        return vehicleRepository.findByPricePerDayLessThanEqualAndIsActiveTrue(maxPrice)
             .stream()
             .map(VehicleResponse::new)
             .collect(Collectors.toList());
@@ -109,12 +53,6 @@ public class VehicleService {
         vehicle.setCode(request.getCode());
         vehicle.setModel(model);
         vehicle.setStation(station);
-        vehicle.setVehicleType(request.getVehicleType());
-        vehicle.setLicensePlate(request.getLicensePlate());
-        vehicle.setBatteryLevel(request.getBatteryLevel());
-        vehicle.setPricePerDay(request.getPricePerDay());
-        vehicle.setPhotoUrl(request.getPhotoUrl());
-        vehicle.setIsActive(true);
         vehicle.setStatus(VehicleStatus.AVAILABLE);
 
         Vehicle savedVehicle = vehicleRepository.save(vehicle);
@@ -128,11 +66,6 @@ public class VehicleService {
 
         // Update vehicle fields
         vehicle.setCode(request.getCode());
-        vehicle.setVehicleType(request.getVehicleType());
-        vehicle.setLicensePlate(request.getLicensePlate());
-        vehicle.setBatteryLevel(request.getBatteryLevel());
-        vehicle.setPricePerDay(request.getPricePerDay());
-        vehicle.setPhotoUrl(request.getPhotoUrl());
 
         // Update model if provided
         if (request.getModelId() != null) {
@@ -158,7 +91,6 @@ public class VehicleService {
             .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found with id: " + vehicleId));
 
         // Soft delete
-        vehicle.setIsActive(false);
         vehicleRepository.save(vehicle);
     }
 
@@ -189,5 +121,18 @@ public class VehicleService {
         vehicle.setStation(station);
         Vehicle updatedVehicle = vehicleRepository.save(vehicle);
         return new VehicleResponse(updatedVehicle);
+    }
+
+    public List<VehicleResponse> getAllVehicles() {
+        return vehicleRepository.findAll().stream()
+            .filter(vehicle -> vehicle.getStatus() == VehicleStatus.AVAILABLE) // Only get active vehicles
+            .map(VehicleResponse::new)
+            .collect(Collectors.toList());
+    }
+
+    public Optional<VehicleResponse> getVehicleById(Long vehicleId) {
+        return vehicleRepository.findById(vehicleId)
+            .filter(vehicle -> vehicle.getStatus() == VehicleStatus.AVAILABLE) // Only get active vehicle
+            .map(VehicleResponse::new);
     }
 }

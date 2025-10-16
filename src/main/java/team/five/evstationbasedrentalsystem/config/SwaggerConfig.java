@@ -69,8 +69,8 @@ public class SwaggerConfig {
         @Bean
         public GroupedOpenApi guestApi() {
             return GroupedOpenApi.builder()
-                    .group("Guest APIs")
-                    .pathsToMatch("/api/public/**")
+                    .group("Public APIs")
+                    .pathsToExclude("/api/renter/**","/api/staff/**","/api/admin/**")
                     .build();
         }
 
