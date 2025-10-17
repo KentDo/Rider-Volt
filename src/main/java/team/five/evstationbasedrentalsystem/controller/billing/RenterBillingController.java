@@ -12,6 +12,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import team.five.evstationbasedrentalsystem.dto.request.billing.CreateBillingRequest;
+import team.five.evstationbasedrentalsystem.dto.response.billing.RenterBillingResponse;
 import team.five.evstationbasedrentalsystem.entity.Billing;
 import team.five.evstationbasedrentalsystem.security.CustomAccountPrincipal;
 import team.five.evstationbasedrentalsystem.service.billing.RenterBillingService;
@@ -34,7 +35,7 @@ public class RenterBillingController {
             @ApiResponse(responseCode = "403", description = "Unauthorized access"),
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
-    public ResponseEntity<Billing> createBilling(
+    public ResponseEntity<RenterBillingResponse> createBilling(
             @AuthenticationPrincipal CustomAccountPrincipal userPrincipal,
             @Parameter(description = "Billing details", required = true)
             @Valid @RequestBody CreateBillingRequest request) {
@@ -48,7 +49,7 @@ public class RenterBillingController {
             @ApiResponse(responseCode = "403", description = "Unauthorized access"),
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
-    public ResponseEntity<List<Billing>> getMyBillings(
+    public ResponseEntity<List<RenterBillingResponse>> getMyBillings(
             @AuthenticationPrincipal CustomAccountPrincipal userPrincipal) {
         return ResponseEntity.ok(renterBillingService.getRenterBillings(userPrincipal.getId()));
     }

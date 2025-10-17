@@ -7,6 +7,8 @@ import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
+import org.hibernate.annotations.Type;
+import team.five.evstationbasedrentalsystem.config.PostgreSQLBillingStatusType;
 import team.five.evstationbasedrentalsystem.enums.BillingStatus;
 
 import java.time.Instant;
@@ -43,12 +45,15 @@ public class Billing {
     private Instant bookingTime;
 
     @NotNull
-    @Column(name = "start_time", nullable = false)
-    private Instant startTime;
+    @Column(name = "start_day", nullable = false)
+    private Instant startDay;
+
+    @Column(name = "total_price")
+    private Double totalPrice;
 
     @NotNull
-    @Column(name = "end_time", nullable = false)
-    private Instant endTime;
+    @Column(name = "end_day", nullable = false)
+    private Instant endDay;
 
     @ColumnDefault("''")
     @Column(name = "pre_image", length = Integer.MAX_VALUE)
@@ -59,9 +64,9 @@ public class Billing {
     private String finalImage;
 
     @NotNull
-    @Enumerated(EnumType.STRING)
-    @ColumnDefault("'PENDING'")
-    @Column(name = "status", nullable = false, columnDefinition = "billings_status")
+    @Type(PostgreSQLBillingStatusType.class)
+    @ColumnDefault("'WAITING'")
+    @Column(name = "status", nullable = false)
     private BillingStatus status;
 }
 //create table public.billings
@@ -76,10 +81,11 @@ public class Billing {
 //    rented_day   integer         default 3                        not null,
 //    status       billings_status default 'PAYED'::billings_status not null,
 //    booking_time timestamp       default now()                    not null,
-//    start_time   timestamp                                        not null,
-//    end_time     timestamp                                        not null,
+//    start_day    timestamp with time zone                         not null,
+//    end_day      timestamp with time zone                         not null,
 //    pre_image    text            default ''::text,
-//    final_image  text            default ''::text
+//    final_image  text            default ''::text,
+//    total_price  numeric
 //);
 //
 //comment on column public.billings.id is 'DB tự tạo - ĐỪNG ĐIỀN. Nếu lỗi id thì spam nút Save';

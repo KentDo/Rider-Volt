@@ -7,16 +7,21 @@ import java.time.Instant;
 @Data
 public class CreateBillingRequest {
     @NotNull
-    private Long vehicleId;
+    private Long renterId;
 
     @NotNull
-    private Integer rentedDay;
+    private Long modelId;
 
     @NotNull
-    private Instant startTime;
+    private Long stationId;
 
     @NotNull
-    private Instant endTime;
+    private Instant startDay;
 
-    private String preImage;
+    @NotNull
+    private Instant endDay;
+
+
+
+
 }

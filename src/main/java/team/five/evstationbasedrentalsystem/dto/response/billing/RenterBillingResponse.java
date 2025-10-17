@@ -10,31 +10,30 @@ import java.time.Instant;
 @NoArgsConstructor
 public class RenterBillingResponse {
     private Long id;
-    private Long renterId;
     private String renterName;
-    private Long vehicleId;
+    private String vehicleCode;
     private String vehicleModel;
-    private String vehiclePhotoUrl;
     private Integer rentedDay;
     private Instant bookingTime;
-    private Instant startTime;
-    private Instant endTime;
+    private Instant startDay;
+    private Instant endDay;
     private String preImage;
     private String finalImage;
     private BillingStatus status;
+    private Double totalCost;
 
     public RenterBillingResponse(Billing billing) {
         this.id = billing.getId();
-        this.renterId = billing.getRenter().getId();
         this.renterName = billing.getRenter().getName();
-        this.vehicleId = billing.getVehicle().getId();
+        this.vehicleCode = billing.getVehicle().getCode();
         this.vehicleModel = billing.getVehicle().getModel().getName();
         this.rentedDay = billing.getRentedDay();
         this.bookingTime = billing.getBookingTime();
-        this.startTime = billing.getStartTime();
-        this.endTime = billing.getEndTime();
+        this.startDay = billing.getStartDay();
+        this.endDay = billing.getEndDay();
         this.preImage = billing.getPreImage();
         this.finalImage = billing.getFinalImage();
         this.status = billing.getStatus();
+        this.totalCost = billing.getTotalPrice();
     }
 }

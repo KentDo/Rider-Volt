@@ -41,8 +41,8 @@ public class AdminBillingResponse {
         this.rentedDay = billing.getRentedDay();
         this.totalCost = billing.getVehicle().getModel().getPricePerDay().multiply(BigDecimal.valueOf(billing.getRentedDay()));
         this.bookingTime = billing.getBookingTime();
-        this.startTime = billing.getStartTime();
-        this.endTime = billing.getEndTime();
+        this.startTime = billing.getStartDay();
+        this.endTime = billing.getEndDay();
         this.preImage = billing.getPreImage();
         this.finalImage = billing.getFinalImage();
         this.status = billing.getStatus();

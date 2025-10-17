@@ -15,13 +15,13 @@ public class ValidBillingTimeValidator implements ConstraintValidator<ValidBilli
 
     @Override
     public boolean isValid(CreateBillingRequest request, ConstraintValidatorContext context) {
-        if (request == null || request.getStartTime() == null || request.getEndTime() == null) {
+        if (request == null || request.getStartDay() == null || request.getEndDay() == null) {
             return false;
         }
 
         Instant now = Instant.now();
-        Instant startTime = request.getStartTime();
-        Instant endTime = request.getEndTime();
+        Instant startTime = request.getStartDay();
+        Instant endTime = request.getEndDay();
 
         // Rule 1: Start time must be in the future
         if (startTime.isBefore(now)) {

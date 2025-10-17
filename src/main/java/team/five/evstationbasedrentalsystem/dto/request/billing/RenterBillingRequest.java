@@ -24,17 +24,20 @@ public class RenterBillingRequest {
             example = "Tesla Model 3")
     private String model;
 
-    @NotNull(message = "Start time is required")
-    @Schema(description = "Billing start time (ISO 8601 format, must be during business hours 8:00-18:00)",
-            example = "2025-10-15T09:00:00",
-            type = "string",
-            format = "date-time")
-    private LocalDateTime startTime;
-
-    @NotNull(message = "End time is required")
-    @Schema(description = "Billing end time (ISO 8601 format, must be during business hours 8:00-18:00)",
-            example = "2025-10-17T17:00:00",
-            type = "string",
-            format = "date-time")
-    private LocalDateTime endTime;
+//    @NotNull(message = "Start time is required")
+//    @Schema(description = "Billing start time (ISO 8601 format, must be during business hours 8:00-18:00)",
+//            example = "2025-10-15T09:00:00",
+//            type = "string",
+//            format = "date-time")
+//    private LocalDateTime startTime;
+//
+//    @NotNull(message = "End time is required")
+//    @Schema(description = "Billing end time (ISO 8601 format, must be during business hours 8:00-18:00)",
+//            example = "2025-10-17T17:00:00",
+//            type = "string",
+//            format = "date-time")
+//    private LocalDateTime endTime;
+    @NotNull(message = "Station is required")
+    @Schema(description = "Station to rent the vehicle", example = "Central Station")
+    private String station;
 }

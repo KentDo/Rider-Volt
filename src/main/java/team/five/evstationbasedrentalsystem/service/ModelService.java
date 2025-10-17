@@ -6,8 +6,11 @@ import org.springframework.transaction.annotation.Transactional;
 import team.five.evstationbasedrentalsystem.dto.request.ModelRequest;
 import team.five.evstationbasedrentalsystem.dto.response.ModelResponse;
 import team.five.evstationbasedrentalsystem.entity.Model;
+import team.five.evstationbasedrentalsystem.entity.Vehicle;
 import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
 import team.five.evstationbasedrentalsystem.repository.ModelRepository;
+import team.five.evstationbasedrentalsystem.repository.VehicleRepository;
+import team.five.evstationbasedrentalsystem.repository.StationRepository;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -17,6 +20,8 @@ import java.util.stream.Collectors;
 public class ModelService {
 
     private final ModelRepository modelRepository;
+    private final VehicleRepository vehicleRepository;
+    private final StationRepository stationRepository;
 
     public List<ModelResponse> getAllModels() {
         return modelRepository.findAll().stream()
@@ -52,6 +57,23 @@ public class ModelService {
             throw new ResourceNotFoundException("Model not found with id: " + id);
         }
         modelRepository.deleteById(id);
+    }
+
+    public boolean checkAvailability(Long modelId, Long stationId) {
+        // Verify that both model and station exist
+        if (!modelRepository.existsById(modelId)) {
+            throw new ResourceNotFoundException("Model not found with id: " + modelId);
+        }
+        if (!stationRepository.existsById(stationId)) {
+            throw new ResourceNotFoundException("Station not found with id: " + stationId);
+        }
+
+        // Get available vehicles at the station
+        List<Vehicle> availableVehicles = vehicleRepository.findAvailableVehiclesByStation(stationId, "AVAILABLE");
+
+        // Check if any of the available vehicles match the requested model
+        return availableVehicles.stream()
+                .anyMatch(vehicle -> vehicle.getModel().getId().equals(modelId));
     }
 
     private void updateModelFromRequest(Model model, ModelRequest request) {

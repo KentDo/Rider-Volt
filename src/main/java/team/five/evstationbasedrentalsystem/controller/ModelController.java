@@ -97,4 +97,20 @@ public class ModelController {
         modelService.deleteModel(id);
         return ResponseEntity.noContent().build();
     }
+
+    // Public endpoint to check vehicle availability for a specific model at a station
+    @GetMapping("/models/availability")
+    @Operation(summary = "Check vehicle availability", description = "Check if there are any available vehicles of a specific model at a specific station")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Successfully checked availability"),
+            @ApiResponse(responseCode = "400", description = "Invalid input parameters"),
+            @ApiResponse(responseCode = "404", description = "Model or station not found")
+    })
+    public ResponseEntity<Boolean> checkModelAvailability(
+            @Parameter(description = "ID of the model to check", required = true)
+            @RequestParam Long model,
+            @Parameter(description = "ID of the station to check", required = true)
+            @RequestParam Long station) {
+        return ResponseEntity.ok(modelService.checkAvailability(model, station));
+    }
 }

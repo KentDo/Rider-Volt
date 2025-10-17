@@ -7,13 +7,18 @@ import team.five.evstationbasedrentalsystem.entity.Billing;
 import team.five.evstationbasedrentalsystem.entity.Account;
 import team.five.evstationbasedrentalsystem.entity.Vehicle;
 import team.five.evstationbasedrentalsystem.enums.BillingStatus;
+import team.five.evstationbasedrentalsystem.enums.VehicleStatus;
 import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
 import team.five.evstationbasedrentalsystem.repository.BillingRepository;
 import team.five.evstationbasedrentalsystem.repository.AccountRepository;
 import team.five.evstationbasedrentalsystem.repository.VehicleRepository;
-
+import team.five.evstationbasedrentalsystem.dto.response.billing.RenterBillingResponse;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.math.BigDecimal;
+import java.util.Optional;
+
 
 @Service
 @RequiredArgsConstructor
@@ -29,24 +34,48 @@ public class RenterBillingService {
      * @param request The billing request details
      * @return The created billing
      */
-    public Billing createBilling(Long renterId, CreateBillingRequest request) {
+    public RenterBillingResponse createBilling(Long renterId, CreateBillingRequest request) {
         Account renter = accountRepository.findById(renterId)
                 .orElseThrow(() -> new ResourceNotFoundException("Renter not found"));
 
-        Vehicle vehicle = vehicleRepository.findById(request.getVehicleId())
-                .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found"));
+        // Validate request times
+        if (request.getStartDay() == null || request.getEndDay() == null || request.getEndDay().isBefore(request.getStartDay())) {
+            throw new IllegalArgumentException("Invalid startDay/endDay");
+        }
+
+        // Use existing repository method that returns List and take the first element safely
+        Vehicle vehicle = vehicleRepository.findByStationIdAndModelIdAndStatus(
+                request.getStationId(),
+                request.getModelId(),
+                VehicleStatus.AVAILABLE.name()
+
+        );
+
+
+
+
+
+        long rentedDays = ChronoUnit.DAYS.between(request.getStartDay(), request.getEndDay()) + 1;
+        if (rentedDays < 1) rentedDays = 1;
+
+        BigDecimal pricePerDay = vehicle.getModel().getPricePerDay();
+        BigDecimal totalPriceDecimal = pricePerDay.multiply(BigDecimal.valueOf(rentedDays));
+        Double totalPrice = totalPriceDecimal.doubleValue();
 
         Billing billing = new Billing();
         billing.setRenter(renter);
         billing.setVehicle(vehicle);
-        billing.setRentedDay(request.getRentedDay());
+        billing.setRentedDay((int) rentedDays);
         billing.setBookingTime(Instant.now());
-        billing.setStartTime(request.getStartTime());
-        billing.setEndTime(request.getEndTime());
-        billing.setPreImage(request.getPreImage());
+        billing.setStartDay(request.getStartDay());
+        billing.setEndDay(request.getEndDay());
         billing.setStatus(BillingStatus.WAITING);
+        billing.setTotalPrice(totalPrice);
+        billing.setPreImage("");
+        billing.setFinalImage("");
 
-        return billingRepository.save(billing);
+        return convertToResponse(billingRepository.save(billing));
+
     }
 
     /**
@@ -55,13 +84,13 @@ public class RenterBillingService {
      * @param renterId The ID of the renter
      * @return List of billings for the renter
      */
-    public List<Billing> getRenterBillings(Long renterId) {
+    public List<RenterBillingResponse> getRenterBillings(Long renterId) {
         // Check if renter exists
         if (!accountRepository.existsById(renterId)) {
             throw new ResourceNotFoundException("Renter not found with id: " + renterId);
         }
 
-        return billingRepository.findByRenterId(renterId);
+        return convertToResponse( billingRepository.findByRenterId(renterId));
     }
 
     /**
@@ -78,5 +107,13 @@ public class RenterBillingService {
         }
 
         return billingRepository.findByRenterIdAndStatus(renterId, status.name());
+    }
+    private RenterBillingResponse convertToResponse(Billing billing) {
+        return new RenterBillingResponse(billing);
+    }
+    private List<RenterBillingResponse> convertToResponse(List<Billing> billings) {
+        return billings.stream()
+                .map(RenterBillingResponse::new)
+                .toList();
     }
 }
