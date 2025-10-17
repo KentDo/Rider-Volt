@@ -52,7 +52,7 @@ public class RestExceptionHandler {
     }
 
     @ExceptionHandler({ConstraintViolationException.class, MethodArgumentTypeMismatchException.class,
-            MissingServletRequestParameterException.class, HttpMessageNotReadableException.class})
+            MissingServletRequestParameterException.class})
     public ResponseEntity<Object> handleInvalidInput(Exception ex, HttpServletRequest request) {
         return build(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
     }
@@ -87,6 +87,24 @@ public class RestExceptionHandler {
     public ResponseEntity<Object> handleDatabaseUnavailable(Exception ex, HttpServletRequest request) {
         // Map DB connectivity issues to 503 so clients know it's a temporary service issue
         return build(HttpStatus.SERVICE_UNAVAILABLE, "Service temporarily unavailable: database connectivity issue", request);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException ex, HttpServletRequest request) {
+        String message = "Malformed JSON request";
+        if (ex.getMessage().contains("end-of-input")) {
+            message = "Invalid JSON: Unexpected end of input - Please check if the request body is complete";
+        }
+        return build(HttpStatus.BAD_REQUEST, message, request);
+    }
+
+    @ExceptionHandler(NullPointerException.class)
+    public ResponseEntity<Object> handleNullPointer(NullPointerException ex, HttpServletRequest request) {
+        String message = "Internal server error occurred";
+        if (ex.getMessage() != null && ex.getMessage().contains("getJdbcValueBinder")) {
+            message = "Database mapping error: Please ensure all required fields are properly set";
+        }
+        return build(HttpStatus.INTERNAL_SERVER_ERROR, message, request);
     }
 
     @ExceptionHandler(Exception.class)

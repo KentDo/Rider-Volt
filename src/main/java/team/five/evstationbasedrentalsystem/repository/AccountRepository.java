@@ -3,14 +3,17 @@ package team.five.evstationbasedrentalsystem.repository;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
 import team.five.evstationbasedrentalsystem.entity.Account;
-import team.five.evstationbasedrentalsystem.enums.AccountRole;
 
 import java.util.Optional;
 
+@Repository
 public interface AccountRepository extends JpaRepository<Account, Long> {
     Optional<Account> findByEmail(String email);
 
-    @Query(value = "SELECT a.* FROM accounts a WHERE a.email = :email AND a.role = CAST(:role AS accounts_role)", nativeQuery = true)
+    // Use native SQL query with explicit type casting to handle PostgreSQL enum comparison
+    @Query(value = "SELECT * FROM accounts WHERE email = :email AND role = CAST(:role AS accounts_role)",
+           nativeQuery = true)
     Optional<Account> findByEmailAndRole(@Param("email") String email, @Param("role") String role);
 }

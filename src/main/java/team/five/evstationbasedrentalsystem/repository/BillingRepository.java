@@ -9,9 +9,17 @@ import java.util.List;
 
 @Repository
 public interface BillingRepository extends JpaRepository<Billing, Long> {
-    @Query("SELECT b FROM Billing b WHERE b.renter.id = :renterId")
     List<Billing> findByRenterId(@Param("renterId") Long renterId);
 
-    @Query("SELECT b FROM Billing b WHERE b.vehicle.id = :vehicleId")
     List<Billing> findByVehicleId(@Param("vehicleId") Long vehicleId);
+
+    // Add native query methods that properly handle PostgreSQL enum casting
+    @Query(value = "SELECT * FROM billings WHERE status = CAST(:status AS billings_status)", nativeQuery = true)
+    List<Billing> findByStatus(@Param("status") String status);
+
+    @Query(value = "SELECT * FROM billings WHERE renter_id = :renterId AND status = CAST(:status AS billings_status)", nativeQuery = true)
+    List<Billing> findByRenterIdAndStatus(@Param("renterId") Long renterId, @Param("status") String status);
+
+    @Query(value = "SELECT * FROM billings WHERE vehicle_id = :vehicleId AND status = CAST(:status AS billings_status)", nativeQuery = true)
+    List<Billing> findByVehicleIdAndStatus(@Param("vehicleId") Long vehicleId, @Param("status") String status);
 }

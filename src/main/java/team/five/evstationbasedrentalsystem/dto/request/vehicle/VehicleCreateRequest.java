@@ -17,13 +17,6 @@ public class VehicleCreateRequest {
     @NotNull(message = "Model ID is required")
     private Long modelId;
 
-    private String vehicleType;
-
-    private String licensePlate;
-
-    @PositiveOrZero(message = "Battery level must be positive or zero")
-    private Integer batteryLevel = 100;
-
     @PositiveOrZero(message = "Price per day must be positive or zero")
     private BigDecimal pricePerDay;
 

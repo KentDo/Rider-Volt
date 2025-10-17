@@ -33,8 +33,7 @@ public class VehicleService {
     private ModelRepository modelRepository;
 
 
-    public List<VehicleResponse> getVehiclesByStation(Long stationId) {
-        return vehicleRepository.findAvailableVehiclesByStation(stationId, VehicleStatus.AVAILABLE)
+    public List<VehicleResponse> getVehiclesByStation(Long stationId) {return vehicleRepository.findAvailableVehiclesByStation(stationId, VehicleStatus.AVAILABLE.name())
             .stream()
             .map(VehicleResponse::new)
             .collect(Collectors.toList());
@@ -96,18 +95,12 @@ public class VehicleService {
 
     // Staff method for updating vehicle status
     @Transactional
-    public VehicleResponse updateVehicleStatus(Long vehicleId, String status) {
+    public VehicleResponse updateVehicleStatus(Long vehicleId, VehicleStatus status) {
         Vehicle vehicle = vehicleRepository.findById(vehicleId)
-            .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found with id: " + vehicleId));
-
-        try {
-            VehicleStatus vehicleStatus = VehicleStatus.valueOf(status.toUpperCase());
-            vehicle.setStatus(vehicleStatus);
-            Vehicle updatedVehicle = vehicleRepository.save(vehicle);
-            return new VehicleResponse(updatedVehicle);
-        } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("Invalid vehicle status: " + status);
-        }
+                .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found"));
+        vehicle.setStatus(status);
+        vehicleRepository.save(vehicle);
+        return new VehicleResponse(vehicle);
     }
 
     @Transactional

@@ -1,12 +1,11 @@
 package team.five.evstationbasedrentalsystem.dto.request.vehicle;
 
-import jakarta.validation.constraints.NotBlank;
-import lombok.Getter;
-import lombok.Setter;
+import jakarta.validation.constraints.NotNull;
+import lombok.Data;
+import team.five.evstationbasedrentalsystem.enums.VehicleStatus;
 
-@Getter
-@Setter
+@Data
 public class VehicleStatusUpdateRequest {
-    @NotBlank(message = "Status is required")
-    private String status;
+    @NotNull
+    private VehicleStatus status;
 }

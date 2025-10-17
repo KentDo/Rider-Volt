@@ -44,7 +44,7 @@ public class RenterBillingService {
         billing.setStartTime(request.getStartTime());
         billing.setEndTime(request.getEndTime());
         billing.setPreImage(request.getPreImage());
-        billing.setStatus(BillingStatus.PENDING);
+        billing.setStatus(BillingStatus.WAITING);
 
         return billingRepository.save(billing);
     }
@@ -62,5 +62,21 @@ public class RenterBillingService {
         }
 
         return billingRepository.findByRenterId(renterId);
+    }
+
+    /**
+     * Get all billings for a specific renter by status
+     *
+     * @param renterId The ID of the renter
+     * @param status The status of the billing
+     * @return List of billings for the renter with the specified status
+     */
+    public List<Billing> getRenterBillingsByStatus(Long renterId, BillingStatus status) {
+        // Check if renter exists
+        if (!accountRepository.existsById(renterId)) {
+            throw new ResourceNotFoundException("Renter not found with id: " + renterId);
+        }
+
+        return billingRepository.findByRenterIdAndStatus(renterId, status.name());
     }
 }

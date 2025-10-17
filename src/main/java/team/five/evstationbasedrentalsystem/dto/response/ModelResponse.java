@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import team.five.evstationbasedrentalsystem.enums.ModelType;
 
 import java.math.BigDecimal;
 
@@ -16,5 +17,5 @@ public class ModelResponse {
     private String name;
     private BigDecimal pricePerDay;
     private String photoUrl;
-    private String type;
+    private ModelType type;
 }

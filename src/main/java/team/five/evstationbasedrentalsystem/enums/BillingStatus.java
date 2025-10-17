@@ -1,7 +1,9 @@
 package team.five.evstationbasedrentalsystem.enums;
 
 public enum BillingStatus {
-    PENDING,
+    WAITING,
     PAYED,
+    RENTING,
+    DONE,
     CANCELLED
 }

@@ -3,6 +3,7 @@ package team.five.evstationbasedrentalsystem.dto.response;
 import lombok.Getter;
 import lombok.Setter;
 import team.five.evstationbasedrentalsystem.entity.Vehicle;
+import team.five.evstationbasedrentalsystem.enums.VehicleStatus;
 
 import java.math.BigDecimal;
 
@@ -14,7 +15,7 @@ public class VehicleResponse {
     private String vehicleType;
     private String model;
     private String licensePlate;
-    private String status;
+    private VehicleStatus status;
     private BigDecimal pricePerDay;
     private String imageUrl;
     private String stationName;
@@ -26,7 +27,7 @@ public class VehicleResponse {
         this.vehicleId = vehicle.getId();
         this.stationId = vehicle.getStation() != null ? vehicle.getStation().getId() : null;
         this.model = vehicle.getModel() != null ? vehicle.getModel().getName() : null;
-        this.status = vehicle.getStatus() != null ? vehicle.getStatus().name() : null;
+        this.status = vehicle.getStatus();
         if (vehicle.getStation() != null) {
             this.stationName = vehicle.getStation().getName();
             this.stationAddress = vehicle.getStation().getAddress();

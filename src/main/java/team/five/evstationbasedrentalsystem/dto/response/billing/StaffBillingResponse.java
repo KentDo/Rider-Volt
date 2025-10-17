@@ -3,6 +3,8 @@ package team.five.evstationbasedrentalsystem.dto.response.billing;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import team.five.evstationbasedrentalsystem.entity.Billing;
+import team.five.evstationbasedrentalsystem.enums.BillingStatus;
+
 import java.time.Instant;
 
 @Data
@@ -20,7 +22,7 @@ public class StaffBillingResponse {
     private Instant endTime;
     private String preImage;
     private String finalImage;
-    private String status;
+    private BillingStatus status;
 
     public StaffBillingResponse(Billing billing) {
         this.id = billing.getId();
@@ -35,6 +37,6 @@ public class StaffBillingResponse {
         this.endTime = billing.getEndTime();
         this.preImage = billing.getPreImage();
         this.finalImage = billing.getFinalImage();
-        this.status = billing.getStatus().toString();
+        this.status = billing.getStatus();
     }
 }

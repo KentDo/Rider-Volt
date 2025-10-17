@@ -12,12 +12,15 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import team.five.evstationbasedrentalsystem.dto.request.billing.StaffBillingRequest;
+import team.five.evstationbasedrentalsystem.dto.response.billing.StaffBillingResponse;
 import team.five.evstationbasedrentalsystem.entity.Billing;
 import team.five.evstationbasedrentalsystem.enums.BillingStatus;
+import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
 import team.five.evstationbasedrentalsystem.security.CustomAccountPrincipal;
 import team.five.evstationbasedrentalsystem.service.billing.StaffBillingService;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/staff/billings")
@@ -36,12 +39,23 @@ public class StaffBillingController {
             @ApiResponse(responseCode = "404", description = "Billing not found"),
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
-    public ResponseEntity<Billing> updateBillingStatus(
+    public ResponseEntity<StaffBillingResponse> updateBillingStatus(
             @Parameter(description = "ID of the billing record to update", required = true)
             @PathVariable Long id,
             @Parameter(description = "New billing status", required = true)
-            @RequestParam BillingStatus status) {
-        return ResponseEntity.ok(staffBillingService.updateBillingStatus(id, status));
+            @RequestParam BillingStatus status,
+            @AuthenticationPrincipal CustomAccountPrincipal userPrincipal) {
+        // First get the billings for this staff's station to ensure they have access
+        List<Billing> stationBillings = staffBillingService.getStationBillings(userPrincipal.getId());
+
+        // Check if the billing belongs to this station
+        if (stationBillings.stream().noneMatch(b -> b.getId().equals(id))) {
+            throw new ResourceNotFoundException("Billing not found or not accessible");
+        }
+
+        // If we get here, the staff has access to this billing
+        Billing updated = staffBillingService.updateBillingStatus(id, status);
+        return ResponseEntity.ok(new StaffBillingResponse(updated));
     }
 
     @GetMapping("/station")
@@ -51,9 +65,13 @@ public class StaffBillingController {
             @ApiResponse(responseCode = "403", description = "Unauthorized access"),
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
-    public ResponseEntity<List<Billing>> getStationBillings(
+    public ResponseEntity<List<StaffBillingResponse>> getStationBillings(
             @AuthenticationPrincipal CustomAccountPrincipal userPrincipal) {
-        return ResponseEntity.ok(staffBillingService.getStationBillings(userPrincipal.getId()));
+        List<Billing> billings = staffBillingService.getStationBillings(userPrincipal.getId());
+        List<StaffBillingResponse> response = billings.stream()
+                .map(StaffBillingResponse::new)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(response);
     }
 
     @PatchMapping("/{id}/final-image")
@@ -65,11 +83,22 @@ public class StaffBillingController {
             @ApiResponse(responseCode = "404", description = "Billing not found"),
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
-    public ResponseEntity<Billing> addFinalImage(
+    public ResponseEntity<StaffBillingResponse> addFinalImage(
             @Parameter(description = "ID of the billing record", required = true)
             @PathVariable Long id,
             @Parameter(description = "Final image details", required = true)
-            @Valid @RequestBody StaffBillingRequest request) {
-        return ResponseEntity.ok(staffBillingService.addFinalImageToBilling(id, request.getFinalImage()));
+            @Valid @RequestBody StaffBillingRequest request,
+            @AuthenticationPrincipal CustomAccountPrincipal userPrincipal) {
+        // First get the billings for this staff's station to ensure they have access
+        List<Billing> stationBillings = staffBillingService.getStationBillings(userPrincipal.getId());
+
+        // Check if the billing belongs to this station
+        if (stationBillings.stream().noneMatch(b -> b.getId().equals(id))) {
+            throw new ResourceNotFoundException("Billing not found or not accessible");
+        }
+
+        // If we get here, the staff has access to this billing
+        Billing updated = staffBillingService.addFinalImageToBilling(id, request.getFinalImage());
+        return ResponseEntity.ok(new StaffBillingResponse(updated));
     }
 }

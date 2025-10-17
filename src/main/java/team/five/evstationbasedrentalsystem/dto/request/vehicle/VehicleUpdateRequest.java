@@ -17,13 +17,6 @@ public class VehicleUpdateRequest {
 
     private Long stationId;
 
-    private String vehicleType;
-
-    private String licensePlate;
-
-    @PositiveOrZero(message = "Battery level must be positive or zero")
-    private Integer batteryLevel;
-
     @PositiveOrZero(message = "Price per day must be positive or zero")
     private BigDecimal pricePerDay;
 

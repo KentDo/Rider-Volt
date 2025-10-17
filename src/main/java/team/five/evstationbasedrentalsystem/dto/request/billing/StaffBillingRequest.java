@@ -1,12 +1,10 @@
 package team.five.evstationbasedrentalsystem.dto.request.billing;
 
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
-import team.five.evstationbasedrentalsystem.enums.BillingStatus;
 
 @Data
 public class StaffBillingRequest {
-    @NotNull
-    private BillingStatus status;
+    @NotBlank(message = "Final image URL cannot be blank")
     private String finalImage;
 }

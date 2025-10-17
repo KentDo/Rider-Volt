@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Positive;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import team.five.evstationbasedrentalsystem.enums.ModelType;
 
 import java.math.BigDecimal;
 
@@ -24,5 +25,5 @@ public class ModelRequest {
     private String photoUrl;
 
     @NotBlank(message = "Vehicle type is required")
-    private String type;
+    private ModelType type;
 }
