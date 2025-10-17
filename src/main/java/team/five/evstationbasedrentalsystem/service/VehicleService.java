@@ -1,36 +1,35 @@
 package team.five.evstationbasedrentalsystem.service;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.persistence.EntityManager;
+import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import team.five.evstationbasedrentalsystem.dto.request.vehicle.VehicleCreateRequest;
 import team.five.evstationbasedrentalsystem.dto.request.vehicle.VehicleUpdateRequest;
 import team.five.evstationbasedrentalsystem.dto.response.VehicleResponse;
+import team.five.evstationbasedrentalsystem.entity.Account;
 import team.five.evstationbasedrentalsystem.entity.Model;
 import team.five.evstationbasedrentalsystem.entity.Vehicle;
 import team.five.evstationbasedrentalsystem.entity.Station;
 import team.five.evstationbasedrentalsystem.enums.VehicleStatus;
 import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
+import team.five.evstationbasedrentalsystem.repository.AccountRepository;
 import team.five.evstationbasedrentalsystem.repository.ModelRepository;
 import team.five.evstationbasedrentalsystem.repository.VehicleRepository;
 import team.five.evstationbasedrentalsystem.repository.StationRepository;
 
-import jakarta.transaction.Transactional;
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class VehicleService {
-
-    @Autowired
-    private VehicleRepository vehicleRepository;
-
-    @Autowired
-    private StationRepository stationRepository;
-
-    @Autowired
-    private ModelRepository modelRepository;
+    private final VehicleRepository vehicleRepository;
+    private final StationRepository stationRepository;
+    private final ModelRepository modelRepository;
+    private final AccountRepository accountRepository;
+    private final EntityManager entityManager;
 
 
     public List<VehicleResponse> getVehiclesByStation(Long stationId) {return vehicleRepository.findAvailableVehiclesByStation(stationId, VehicleStatus.AVAILABLE.name())
@@ -127,5 +126,38 @@ public class VehicleService {
         return vehicleRepository.findById(vehicleId)
             .filter(vehicle -> vehicle.getStatus() == VehicleStatus.AVAILABLE) // Only get active vehicle
             .map(VehicleResponse::new);
+    }
+
+    /**
+     * Update vehicle status for staff members, ensuring they can only update vehicles in their station
+     */
+    @Transactional
+    public VehicleResponse updateVehicleStatusForStaff(Long vehicleId, VehicleStatus status, Long staffId) {
+        // Get the staff member's station
+        Account staffAccount = accountRepository.findById(staffId)
+                .orElseThrow(() -> new ResourceNotFoundException("Staff not found with id: " + staffId));
+
+        Station staffStation = staffAccount.getStation();
+        if (staffStation == null) {
+            throw new ResourceNotFoundException("Staff is not assigned to any station");
+        }
+
+        // Get the vehicle and check if it belongs to staff's station
+        Vehicle vehicle = vehicleRepository.findById(vehicleId)
+                .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found with id: " + vehicleId));
+
+        if (!vehicle.getStation().getId().equals(staffStation.getId())) {
+            throw new ResourceNotFoundException("Vehicle not found in staff's station");
+        }
+
+        // Use native query to handle PostgreSQL enum casting
+        entityManager.createNativeQuery("UPDATE vehicles SET status = CAST(? AS vehicles_status) WHERE id = ?")
+                .setParameter(1, status.name())
+                .setParameter(2, vehicleId)
+                .executeUpdate();
+
+        // Refresh the entity to get the updated state
+        entityManager.refresh(vehicle);
+        return new VehicleResponse(vehicle);
     }
 }

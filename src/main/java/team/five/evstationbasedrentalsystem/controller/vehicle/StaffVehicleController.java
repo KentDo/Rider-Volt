@@ -5,40 +5,57 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-import team.five.evstationbasedrentalsystem.dto.request.vehicle.VehicleStatusUpdateRequest;
 import team.five.evstationbasedrentalsystem.dto.response.VehicleResponse;
+import team.five.evstationbasedrentalsystem.enums.VehicleStatus;
+import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
+import team.five.evstationbasedrentalsystem.security.CustomAccountPrincipal;
 import team.five.evstationbasedrentalsystem.service.VehicleService;
-
-import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/staff/vehicles")
+@RequiredArgsConstructor
 @Tag(name = "Staff - Vehicle Management", description = "👷 Staff vehicle management APIs")
-@PreAuthorize("hasRole('STAFF')")
 public class StaffVehicleController {
+    private final VehicleService vehicleService;
 
-    @Autowired
-    private VehicleService vehicleService;
-
-    @PutMapping("/status/{vehicleId}")
-    @Operation(summary = "Update vehicle status", description = "Staff can update the status of a vehicle (AVAILABLE, RENTED, MAINTENANCE, RESERVED)")
+    @PatchMapping("/{id}/status")
+    @PreAuthorize("hasRole('STAFF')")
+    @Operation(
+        summary = "Update vehicle status",
+        description = "Update the status of a vehicle. Available statuses: AVAILABLE, RENTED, MAINTENANCE, RESERVED"
+    )
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Vehicle status updated successfully"),
-            @ApiResponse(responseCode = "400", description = "Invalid status value"),
-            @ApiResponse(responseCode = "403", description = "Unauthorized access"),
-            @ApiResponse(responseCode = "404", description = "Vehicle not found"),
-            @ApiResponse(responseCode = "500", description = "Internal server error")
+        @ApiResponse(responseCode = "200", description = "Vehicle status updated successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid status value"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized - Invalid or missing authentication token"),
+        @ApiResponse(responseCode = "403", description = "Forbidden - User does not have staff role"),
+        @ApiResponse(responseCode = "404", description = "Vehicle not found or not in staff's station"),
+        @ApiResponse(responseCode = "500", description = "Internal server error")
     })
     public ResponseEntity<VehicleResponse> updateVehicleStatus(
-            @Parameter(description = "Vehicle ID to update", required = true)
-            @PathVariable Long vehicleId,
-            @Parameter(description = "New status details", required = true)
-            @Valid @RequestBody VehicleStatusUpdateRequest request) {
-        VehicleResponse updatedVehicle = vehicleService.updateVehicleStatus(vehicleId, request.getStatus());
+        @Parameter(description = "ID of the vehicle to update", required = true)
+        @PathVariable("id") Long vehicleId,
+        @Parameter(
+            description = "New vehicle status (AVAILABLE, RENTED, MAINTENANCE, RESERVED)",
+            required = true
+        )
+        @RequestParam VehicleStatus status,
+        @AuthenticationPrincipal CustomAccountPrincipal userPrincipal,
+        Authentication authentication
+    ) {
+
+
+        VehicleResponse updatedVehicle = vehicleService.updateVehicleStatusForStaff(
+            vehicleId,
+            status,
+            userPrincipal.getId()
+        );
         return ResponseEntity.ok(updatedVehicle);
     }
 }
