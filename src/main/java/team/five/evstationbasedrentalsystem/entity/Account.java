@@ -60,10 +60,9 @@ public class Account {
     private Station station;
 
     @NotNull
-    @ColumnDefault("'RENTER'")
-    @Column(name = "role", nullable = false)
     @Convert(converter = AccountRoleConverter.class)
-    private AccountRole role = AccountRole.RENTER;
+    @Column(name = "role", nullable = false)
+    private AccountRole role;
 
     @NotNull
     @ColumnDefault("'INACTIVE'")
