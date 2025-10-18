@@ -8,7 +8,6 @@ import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 import org.hibernate.annotations.Type;
-import team.five.evstationbasedrentalsystem.config.PostgreSQLBillingStatusType;
 import team.five.evstationbasedrentalsystem.enums.BillingStatus;
 
 import java.time.Instant;
@@ -64,7 +63,6 @@ public class Billing {
     private String finalImage;
 
     @NotNull
-    @Type(PostgreSQLBillingStatusType.class)
     @ColumnDefault("'WAITING'")
     @Column(name = "status", nullable = false)
     private BillingStatus status;
