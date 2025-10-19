@@ -34,14 +34,7 @@ public class StaffBillingService {
         Billing billing = billingRepository.findById(billingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Billing not found with id: " + billingId));
 
-        // Use native query to handle PostgreSQL enum casting
-        entityManager.createNativeQuery("UPDATE billings SET status = CAST(? AS billings_status) WHERE id = ?")
-                .setParameter(1, status.name())
-                .setParameter(2, billingId)
-                .executeUpdate();
-
-        // Refresh the entity to get the updated state
-        entityManager.refresh(billing);
+        billing.setStatus(status);
         return billing;
     }
 

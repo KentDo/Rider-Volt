@@ -11,94 +11,80 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-import team.five.evstationbasedrentalsystem.dto.request.billing.StaffBillingRequest;
+import team.five.evstationbasedrentalsystem.dto.request.billing.BillingFinalImageUpdateRequest;
+import team.five.evstationbasedrentalsystem.dto.request.billing.BillingPreImageUpdateRequest;
 import team.five.evstationbasedrentalsystem.dto.response.billing.StaffBillingResponse;
-import team.five.evstationbasedrentalsystem.entity.Billing;
-import team.five.evstationbasedrentalsystem.enums.BillingStatus;
-import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
 import team.five.evstationbasedrentalsystem.security.CustomAccountPrincipal;
-import team.five.evstationbasedrentalsystem.service.billing.StaffBillingService;
-
-import java.util.List;
-import java.util.stream.Collectors;
+import team.five.evstationbasedrentalsystem.service.BillingService;
 
 @RestController
 @RequestMapping("/api/staff/billings")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('STAFF')")
 @Tag(name = "Staff - Billing Management", description = "👷 Staff billing management APIs")
 public class StaffBillingController {
-    private final StaffBillingService staffBillingService;
+    private final BillingService billingService;
 
-    @PatchMapping("/{id}/status")
-    @Operation(summary = "Update billing status", description = "Update the status of a billing record")
+    @PatchMapping("/{id}/pre-image")
+    @PreAuthorize("hasRole('STAFF')")
+    @Operation(
+        summary = "Update billing pre-image",
+        description = "Update the pre-image URL for a billing record. Staff can only update billings for vehicles in their station."
+    )
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Billing status updated successfully"),
-            @ApiResponse(responseCode = "400", description = "Invalid status value"),
-            @ApiResponse(responseCode = "403", description = "Unauthorized access"),
-            @ApiResponse(responseCode = "404", description = "Billing not found"),
-            @ApiResponse(responseCode = "500", description = "Internal server error")
+        @ApiResponse(responseCode = "200", description = "Pre-image updated successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid request data or validation error"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized - Invalid or missing authentication token"),
+        @ApiResponse(responseCode = "403", description = "Forbidden - User does not have staff role"),
+        @ApiResponse(responseCode = "404", description = "Billing not found or not in staff's station"),
+        @ApiResponse(responseCode = "500", description = "Internal server error")
     })
-    public ResponseEntity<StaffBillingResponse> updateBillingStatus(
-            @Parameter(description = "ID of the billing record to update", required = true)
-            @PathVariable Long id,
-            @Parameter(description = "New billing status", required = true)
-            @RequestParam BillingStatus status,
-            @AuthenticationPrincipal CustomAccountPrincipal userPrincipal) {
-        // First get the billings for this staff's station to ensure they have access
-        List<Billing> stationBillings = staffBillingService.getStationBillings(userPrincipal.getId());
-
-        // Check if the billing belongs to this station
-        if (stationBillings.stream().noneMatch(b -> b.getId().equals(id))) {
-            throw new ResourceNotFoundException("Billing not found or not accessible");
-        }
-
-        // If we get here, the staff has access to this billing
-        Billing updated = staffBillingService.updateBillingStatus(id, status);
-        return ResponseEntity.ok(new StaffBillingResponse(updated));
-    }
-
-    @GetMapping("/station")
-    @Operation(summary = "Get station billings", description = "Retrieve all billing records for the staff member's station")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Successfully retrieved billing records"),
-            @ApiResponse(responseCode = "403", description = "Unauthorized access"),
-            @ApiResponse(responseCode = "500", description = "Internal server error")
-    })
-    public ResponseEntity<List<StaffBillingResponse>> getStationBillings(
-            @AuthenticationPrincipal CustomAccountPrincipal userPrincipal) {
-        List<Billing> billings = staffBillingService.getStationBillings(userPrincipal.getId());
-        List<StaffBillingResponse> response = billings.stream()
-                .map(StaffBillingResponse::new)
-                .collect(Collectors.toList());
-        return ResponseEntity.ok(response);
+    public ResponseEntity<StaffBillingResponse> updateBillingPreImage(
+        @Parameter(description = "ID of the billing to update", required = true)
+        @PathVariable("id") Long billingId,
+        @Parameter(
+            description = "Pre-image update request containing the new image URL",
+            required = true
+        )
+        @Valid @RequestBody BillingPreImageUpdateRequest request,
+        @AuthenticationPrincipal CustomAccountPrincipal userPrincipal
+    ) {
+        StaffBillingResponse updatedBilling = billingService.updatePreImageForStaff(
+            billingId,
+            request.getPreImage(),
+            userPrincipal.getId()
+        );
+        return ResponseEntity.ok(updatedBilling);
     }
 
     @PatchMapping("/{id}/final-image")
-    @Operation(summary = "Add final image to billing", description = "Add or update the final image for a billing record")
+    @PreAuthorize("hasRole('STAFF')")
+    @Operation(
+        summary = "Update billing final-image",
+        description = "Update the final-image URL for a billing record. Staff can only update billings for vehicles in their station."
+    )
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Final image added successfully"),
-            @ApiResponse(responseCode = "400", description = "Invalid image data"),
-            @ApiResponse(responseCode = "403", description = "Unauthorized access"),
-            @ApiResponse(responseCode = "404", description = "Billing not found"),
-            @ApiResponse(responseCode = "500", description = "Internal server error")
+        @ApiResponse(responseCode = "200", description = "Final-image updated successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid request data or validation error"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized - Invalid or missing authentication token"),
+        @ApiResponse(responseCode = "403", description = "Forbidden - User does not have staff role"),
+        @ApiResponse(responseCode = "404", description = "Billing not found or not in staff's station"),
+        @ApiResponse(responseCode = "500", description = "Internal server error")
     })
-    public ResponseEntity<StaffBillingResponse> addFinalImage(
-            @Parameter(description = "ID of the billing record", required = true)
-            @PathVariable Long id,
-            @Parameter(description = "Final image details", required = true)
-            @Valid @RequestBody StaffBillingRequest request,
-            @AuthenticationPrincipal CustomAccountPrincipal userPrincipal) {
-        // First get the billings for this staff's station to ensure they have access
-        List<Billing> stationBillings = staffBillingService.getStationBillings(userPrincipal.getId());
-
-        // Check if the billing belongs to this station
-        if (stationBillings.stream().noneMatch(b -> b.getId().equals(id))) {
-            throw new ResourceNotFoundException("Billing not found or not accessible");
-        }
-
-        // If we get here, the staff has access to this billing
-        Billing updated = staffBillingService.addFinalImageToBilling(id, request.getFinalImage());
-        return ResponseEntity.ok(new StaffBillingResponse(updated));
+    public ResponseEntity<StaffBillingResponse> updateBillingFinalImage(
+        @Parameter(description = "ID of the billing to update", required = true)
+        @PathVariable("id") Long billingId,
+        @Parameter(
+            description = "Final-image update request containing the new image URL",
+            required = true
+        )
+        @Valid @RequestBody BillingFinalImageUpdateRequest request,
+        @AuthenticationPrincipal CustomAccountPrincipal userPrincipal
+    ) {
+        StaffBillingResponse updatedBilling = billingService.updateFinalImageForStaff(
+            billingId,
+            request.getFinalImage(),
+            userPrincipal.getId()
+        );
+        return ResponseEntity.ok(updatedBilling);
     }
 }
