@@ -150,14 +150,29 @@ public class VehicleService {
             throw new ResourceNotFoundException("Vehicle not found in staff's station");
         }
 
-        // Use native query to handle PostgreSQL enum casting
-        entityManager.createNativeQuery("UPDATE vehicles SET status = CAST(? AS vehicles_status) WHERE id = ?")
-                .setParameter(1, status.name())
-                .setParameter(2, vehicleId)
-                .executeUpdate();
+        // Update the vehicle status
+        vehicle.setStatus(status);
+        Vehicle updatedVehicle = vehicleRepository.save(vehicle);
+        return new VehicleResponse(updatedVehicle);
+    }
 
-        // Refresh the entity to get the updated state
-        entityManager.refresh(vehicle);
-        return new VehicleResponse(vehicle);
+    /**
+     * Get vehicles by status for staff members, only from their station
+     */
+    public List<VehicleResponse> getVehiclesByStatusForStaff(VehicleStatus status, Long staffId) {
+        // Get the staff member's station
+        Account staffAccount = accountRepository.findById(staffId)
+                .orElseThrow(() -> new ResourceNotFoundException("Staff not found with id: " + staffId));
+
+        Station staffStation = staffAccount.getStation();
+        if (staffStation == null) {
+            throw new ResourceNotFoundException("Staff is not assigned to any station");
+        }
+
+        // Get vehicles by status from staff's station using JPA method
+        return vehicleRepository.findByStationIdAndStatus(staffStation.getId(), status)
+                .stream()
+                .map(VehicleResponse::new)
+                .collect(Collectors.toList());
     }
 }

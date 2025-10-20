@@ -5,6 +5,9 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
+import org.hibernate.annotations.Type;
+import team.five.evstationbasedrentalsystem.config.PostgreSQLAccountRoleType;
+import team.five.evstationbasedrentalsystem.config.PostgreSQLAccountStatusType;
 import team.five.evstationbasedrentalsystem.enums.AccountRole;
 import team.five.evstationbasedrentalsystem.enums.AccountStatus;
 
@@ -59,13 +62,13 @@ public class Account {
     private Station station;
 
     @NotNull
-    @Enumerated(EnumType.STRING)
-    @Column(name = "role", nullable = false, columnDefinition = "accounts_role")
+    @Type(PostgreSQLAccountRoleType.class)
+    @Column(name = "role", nullable = false)
     @ColumnDefault("'RENTER'")
     private AccountRole role = AccountRole.RENTER;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "status", columnDefinition = "accounts_status")
+    @Type(PostgreSQLAccountStatusType.class)
+    @Column(name = "status")
     @ColumnDefault("'INACTIVE'")
     private AccountStatus status = AccountStatus.INACTIVE;
 }

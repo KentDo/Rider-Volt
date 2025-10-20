@@ -5,17 +5,19 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import team.five.evstationbasedrentalsystem.dto.request.vehicle.VehicleStatusUpdateRequest;
 import team.five.evstationbasedrentalsystem.dto.response.VehicleResponse;
 import team.five.evstationbasedrentalsystem.enums.VehicleStatus;
-import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
 import team.five.evstationbasedrentalsystem.security.CustomAccountPrincipal;
 import team.five.evstationbasedrentalsystem.service.VehicleService;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/staff/vehicles")
@@ -24,15 +26,39 @@ import team.five.evstationbasedrentalsystem.service.VehicleService;
 public class StaffVehicleController {
     private final VehicleService vehicleService;
 
+    @GetMapping("/status/{status}")
+    @PreAuthorize("hasRole('STAFF')")
+    @Operation(
+        summary = "Get vehicles by status for staff's station",
+        description = "Get all vehicles with specific status from the station managed by the authenticated staff"
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Vehicles retrieved successfully"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized - Invalid or missing authentication token"),
+        @ApiResponse(responseCode = "403", description = "Forbidden - User does not have staff role"),
+        @ApiResponse(responseCode = "404", description = "Staff station not found")
+    })
+    public ResponseEntity<List<VehicleResponse>> getVehiclesByStatus(
+        @Parameter(description = "Vehicle status to filter by", required = true)
+        @PathVariable("status") VehicleStatus status,
+        @AuthenticationPrincipal CustomAccountPrincipal userPrincipal
+    ) {
+        List<VehicleResponse> vehicles = vehicleService.getVehiclesByStatusForStaff(
+            status,
+            userPrincipal.getId()
+        );
+        return ResponseEntity.ok(vehicles);
+    }
+
     @PatchMapping("/{id}/status")
     @PreAuthorize("hasRole('STAFF')")
     @Operation(
         summary = "Update vehicle status",
-        description = "Update the status of a vehicle. Available statuses: AVAILABLE, RENTED, MAINTENANCE, RESERVED"
+        description = "Update the status of a vehicle via JSON request body. Available statuses: AVAILABLE, RENTED, MAINTENANCE, RESERVED"
     )
     @ApiResponses(value = {
         @ApiResponse(responseCode = "200", description = "Vehicle status updated successfully"),
-        @ApiResponse(responseCode = "400", description = "Invalid status value"),
+        @ApiResponse(responseCode = "400", description = "Invalid status value or validation error"),
         @ApiResponse(responseCode = "401", description = "Unauthorized - Invalid or missing authentication token"),
         @ApiResponse(responseCode = "403", description = "Forbidden - User does not have staff role"),
         @ApiResponse(responseCode = "404", description = "Vehicle not found or not in staff's station"),
@@ -42,18 +68,15 @@ public class StaffVehicleController {
         @Parameter(description = "ID of the vehicle to update", required = true)
         @PathVariable("id") Long vehicleId,
         @Parameter(
-            description = "New vehicle status (AVAILABLE, RENTED, MAINTENANCE, RESERVED)",
+            description = "Vehicle status update request containing the new status",
             required = true
         )
-        @RequestParam VehicleStatus status,
-        @AuthenticationPrincipal CustomAccountPrincipal userPrincipal,
-        Authentication authentication
+        @Valid @RequestBody VehicleStatusUpdateRequest request,
+        @AuthenticationPrincipal CustomAccountPrincipal userPrincipal
     ) {
-
-
         VehicleResponse updatedVehicle = vehicleService.updateVehicleStatusForStaff(
             vehicleId,
-            status,
+            request.getStatus(),
             userPrincipal.getId()
         );
         return ResponseEntity.ok(updatedVehicle);

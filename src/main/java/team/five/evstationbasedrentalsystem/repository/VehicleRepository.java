@@ -18,8 +18,11 @@ public interface VehicleRepository extends JpaRepository<Vehicle, Long> {
             nativeQuery = true)
     List<Vehicle> findAvailableVehiclesByStation(@Param("stationId") Long stationId, @Param("status") String status);
 
-//     Native query to find vehicle by station, model and status
+    // Native query to find vehicle by station, model and status
     @Query(value = "SELECT * FROM vehicles WHERE station_id = :stationId AND model_id = :modelId AND status = CAST(:status AS vehicles_status) ORDER BY id LIMIT 1",
             nativeQuery = true)
     Vehicle findByStationIdAndModelIdAndStatus(@Param("stationId") Long stationId, @Param("modelId") Long modelId, @Param("status") String status);
+
+    // JPA method to get vehicles by station and status for staff
+    List<Vehicle> findByStationIdAndStatus(Long stationId, VehicleStatus status);
 }
