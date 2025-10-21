@@ -45,8 +45,4 @@ public class RecaptchaService {
             return false;
         }
     }
-<<<<<<< HEAD
 }
-=======
-}
->>>>>>> 17102080e9474d43959114f83b7190342cd9a492

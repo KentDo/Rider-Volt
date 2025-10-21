@@ -10,6 +10,21 @@ import java.math.BigDecimal;
 
 @Repository
 public interface BillingRepository extends JpaRepository<Billing, Long> {
+    // ✅ Tổng doanh thu toàn hệ thống
+    @Query("SELECT COALESCE(SUM(b.totalPrice), 0) FROM Billing b WHERE b.status = team.five.evstationbasedrentalsystem.enums.BillingStatus.PAYED")
+    BigDecimal calculateTotalRevenue();
+
+    // ✅ Doanh thu theo từng trạm (JOIN qua Booking)
+    @Query("""
+        SELECT s.id, COALESCE(SUM(b.totalPrice), 0)
+        FROM Billing b
+        JOIN b.booking bk
+        JOIN bk.station s
+        WHERE b.status = team.five.evstationbasedrentalsystem.enums.BillingStatus.PAYED
+        AND s.id = :stationId
+        GROUP BY s.id
+    """)
+    Object[] calculateRevenueByStation(@Param("stationId") Long stationId);
 
     // ✅ Tìm theo renter
     List<Billing> findByRenterId(@Param("renterId") Long renterId);

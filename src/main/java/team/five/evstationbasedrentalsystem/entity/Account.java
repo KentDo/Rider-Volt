@@ -6,8 +6,6 @@ import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.Type;
-import team.five.evstationbasedrentalsystem.config.PostgreSQLAccountRoleType;
-import team.five.evstationbasedrentalsystem.config.PostgreSQLAccountStatusType;
 import team.five.evstationbasedrentalsystem.enums.AccountRole;
 import team.five.evstationbasedrentalsystem.enums.AccountStatus;
 
@@ -62,12 +60,10 @@ public class Account {
     private Station station;
 
     @NotNull
-    @Type(PostgreSQLAccountRoleType.class)
     @Column(name = "role", nullable = false)
     @ColumnDefault("'RENTER'")
     private AccountRole role = AccountRole.RENTER;
 
-    @Type(PostgreSQLAccountStatusType.class)
     @Column(name = "status")
     @ColumnDefault("'INACTIVE'")
     private AccountStatus status = AccountStatus.INACTIVE;

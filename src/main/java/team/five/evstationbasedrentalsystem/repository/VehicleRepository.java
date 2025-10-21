@@ -28,5 +28,4 @@ public interface VehicleRepository extends JpaRepository<Vehicle, Long> {
     Vehicle findByStationIdAndModelIdAndStatus(@Param("stationId") Long stationId, @Param("modelId") Long modelId, @Param("status") String status);
 
     // JPA method to get vehicles by station and status for staff
-    List<Vehicle> findByStationIdAndStatus(Long stationId, VehicleStatus status);
 }

@@ -45,8 +45,5 @@ public class RecaptchaVerifyResponse {
     public void setErrorCodes(List<String> errorCodes) {
         this.errorCodes = errorCodes;
     }
-<<<<<<< HEAD
 }
-=======
-}
->>>>>>> 17102080e9474d43959114f83b7190342cd9a492
+
