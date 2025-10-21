@@ -6,11 +6,15 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import team.five.evstationbasedrentalsystem.entity.Billing;
 import java.util.List;
+import java.math.BigDecimal;
 
 @Repository
 public interface BillingRepository extends JpaRepository<Billing, Long> {
+
+    // ✅ Tìm theo renter
     List<Billing> findByRenterId(@Param("renterId") Long renterId);
 
+    // ✅ Tìm theo vehicle
     List<Billing> findByVehicleId(@Param("vehicleId") Long vehicleId);
 
     // Add native query methods that properly handle PostgreSQL enum casting

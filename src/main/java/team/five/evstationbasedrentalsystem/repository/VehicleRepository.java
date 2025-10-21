@@ -12,6 +12,10 @@ import java.util.Optional;
 
 @Repository
 public interface VehicleRepository extends JpaRepository<Vehicle, Long> {
+    List<Vehicle> findByStationIdAndStatus(Long stationId, VehicleStatus status);
+    Long countByStationId(Long stationId);
+
+    Long countByStatus(VehicleStatus status);
 
     // Get available vehicles at a specific station - using native SQL to handle PostgreSQL enum casting
     @Query(value = "SELECT * FROM vehicles WHERE station_id = :stationId AND status = CAST(:status AS vehicles_status)",

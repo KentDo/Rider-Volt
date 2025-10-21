@@ -17,6 +17,11 @@ import java.time.Instant;
 @Entity
 @Table(name = "billings")
 public class Billing {
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "booking_id", referencedColumnName = "id", nullable = false)
+    private Booking booking;
+
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false)
