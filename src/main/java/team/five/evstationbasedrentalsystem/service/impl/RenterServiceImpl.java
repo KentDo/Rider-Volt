@@ -83,7 +83,7 @@ public class RenterServiceImpl implements RenterService {
         List<Billing> billings;
         if (status != null) {
             BillingStatus billingStatus = BillingStatus.valueOf(status.toUpperCase());
-            billings = billingRepository.findByRenterIdAndStatus(userId, billingStatus.toString());
+            billings = billingRepository.findByRenterIdAndStatus(userId, billingStatus);
         } else {
             billings = billingRepository.findByRenterId(userId);
         }

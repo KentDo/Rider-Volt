@@ -5,40 +5,48 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import team.five.evstationbasedrentalsystem.entity.Billing;
-import java.util.List;
+import team.five.evstationbasedrentalsystem.enums.BillingStatus;
+
 import java.math.BigDecimal;
+import java.util.List;
 
 @Repository
 public interface BillingRepository extends JpaRepository<Billing, Long> {
-    // ✅ Tổng doanh thu toàn hệ thống
+
+    // ✅ 1. Lấy danh sách bill theo renter
+    List<Billing> findByRenterId(Long renterId);
+
+    // ✅ 2. Lấy danh sách bill theo renter + status
+    List<Billing> findByRenterIdAndStatus(Long renterId, BillingStatus status);
+
+    // ✅ 3. Lấy danh sách bill theo status
+    List<Billing> findByStatus(BillingStatus status);
+
+    // ✅ 4. Tổng doanh thu toàn hệ thống
     @Query("SELECT COALESCE(SUM(b.totalPrice), 0) FROM Billing b WHERE b.status = team.five.evstationbasedrentalsystem.enums.BillingStatus.PAYED")
     BigDecimal calculateTotalRevenue();
 
-    // ✅ Doanh thu theo từng trạm (JOIN qua Booking)
+    // ✅ 5. Doanh thu theo từng trạm
     @Query("""
-        SELECT s.id, COALESCE(SUM(b.totalPrice), 0)
-        FROM Billing b
-        JOIN b.booking bk
-        JOIN bk.station s
-        WHERE b.status = team.five.evstationbasedrentalsystem.enums.BillingStatus.PAYED
-        AND s.id = :stationId
-        GROUP BY s.id
-    """)
+    SELECT s.id, s.name, COALESCE(SUM(b.totalPrice), 0)
+    FROM Billing b
+    JOIN b.vehicle v
+    JOIN v.station s
+    WHERE b.status = team.five.evstationbasedrentalsystem.enums.BillingStatus.PAYED
+    AND s.id = :stationId
+    GROUP BY s.id, s.name
+""")
     Object[] calculateRevenueByStation(@Param("stationId") Long stationId);
 
-    // ✅ Tìm theo renter
-    List<Billing> findByRenterId(@Param("renterId") Long renterId);
 
-    // ✅ Tìm theo vehicle
-    List<Billing> findByVehicleId(@Param("vehicleId") Long vehicleId);
+    // ✅ 6. Đếm tổng số hóa đơn
+    @Query("SELECT COUNT(b) FROM Billing b")
+    Long countAllOrders();
 
-    // Add native query methods that properly handle PostgreSQL enum casting
-    @Query(value = "SELECT * FROM billings WHERE status = :status", nativeQuery = true)
-    List<Billing> findByStatus(@Param("status") String status);
+    // ✅ 7. Đếm số hóa đơn theo trạng thái
+    Long countByStatus(BillingStatus status);
 
-    @Query(value = "SELECT * FROM billings WHERE renter_id = :renterId AND status = :status", nativeQuery = true)
-    List<Billing> findByRenterIdAndStatus(@Param("renterId") Long renterId, @Param("status") String status);
-
-    @Query(value = "SELECT * FROM billings WHERE vehicle_id = :vehicleId AND status = :status", nativeQuery = true)
-    List<Billing> findByVehicleIdAndStatus(@Param("vehicleId") Long vehicleId, @Param("status") String status);
+    // ✅ 8. Tổng tiền phạt toàn hệ thống (nếu có penaltyCost)
+    @Query("SELECT COALESCE(SUM(b.penaltyCost), 0) FROM Billing b WHERE b.penaltyCost IS NOT NULL")
+    BigDecimal calculateTotalPenalty();
 }

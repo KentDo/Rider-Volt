@@ -3,7 +3,7 @@ package team.five.evstationbasedrentalsystem.service.admin;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import team.five.evstationbasedrentalsystem.dto.admin.AIForecastResponse;
-import team.five.evstationbasedrentalsystem.repository.BookingRepository;
+import team.five.evstationbasedrentalsystem.repository.BillingRepository;
 import team.five.evstationbasedrentalsystem.repository.StationRepository;
 import team.five.evstationbasedrentalsystem.repository.VehicleRepository;
 
@@ -19,7 +19,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AIForecastService {
 
-    private final BookingRepository bookingRepository;
+    private final BillingRepository bookingRepository;
     private final StationRepository stationRepository;
     private final VehicleRepository vehicleRepository;
 

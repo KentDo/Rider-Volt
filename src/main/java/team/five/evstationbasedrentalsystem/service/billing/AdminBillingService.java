@@ -24,7 +24,7 @@ public class AdminBillingService {
     }
 
     public List<AdminBillingResponse> getBillingsByStatus(BillingStatus status) {
-        return billingRepository.findByStatus(status.name())
+        return billingRepository.findByStatus(status)
                 .stream()
                 .map(AdminBillingResponse::new)
                 .collect(Collectors.toList());

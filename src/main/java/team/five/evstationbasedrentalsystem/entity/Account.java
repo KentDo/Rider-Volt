@@ -15,7 +15,7 @@ import java.util.Set;
 @Getter
 @Setter
 @Entity
-@Table(name = "accounts")
+@Table(name = "accounts", schema = "public")
 public class Account {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -60,10 +60,12 @@ public class Account {
     private Station station;
 
     @NotNull
+    @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false)
     @ColumnDefault("'RENTER'")
     private AccountRole role = AccountRole.RENTER;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "status")
     @ColumnDefault("'INACTIVE'")
     private AccountStatus status = AccountStatus.INACTIVE;

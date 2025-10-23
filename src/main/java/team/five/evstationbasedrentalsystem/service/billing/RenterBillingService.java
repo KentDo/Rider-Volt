@@ -106,7 +106,7 @@ public class RenterBillingService {
             throw new ResourceNotFoundException("Renter not found with id: " + renterId);
         }
 
-        return billingRepository.findByRenterIdAndStatus(renterId, status.name());
+        return billingRepository.findByRenterIdAndStatus(renterId, status);
     }
     private RenterBillingResponse convertToResponse(Billing billing) {
         return new RenterBillingResponse(billing);

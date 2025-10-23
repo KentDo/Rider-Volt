@@ -1,24 +1,21 @@
-package team.five.evstationbasedrentalsystem.dto.admin;
+package team.five.evstationbasedrentalsystem.dto.response;
 
-import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
-import lombok.NoArgsConstructor;
+import team.five.evstationbasedrentalsystem.dto.admin.StationKPIResponse;
 
 import java.math.BigDecimal;
 import java.util.List;
 
 @Data
 @Builder
-@NoArgsConstructor
-@AllArgsConstructor
 public class DashboardResponse {
-    private Long totalVehicles;
-    private Long availableVehicles;
-    private Long activeRentals;
-    private BigDecimal totalRevenue;
+    private Long totalOrders;
+    private Long activeOrders;
+    private Long completedOrders;
     private Long totalCustomers;
-    private Long totalStations;
-
+    private Long totalVehicles;
+    private BigDecimal totalRevenue;
+    private BigDecimal totalPenalty;
     private List<StationKPIResponse> stationPerformance;
 }

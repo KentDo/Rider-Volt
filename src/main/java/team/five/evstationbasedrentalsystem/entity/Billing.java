@@ -17,9 +17,9 @@ import java.time.Instant;
 @Entity
 @Table(name = "billings")
 public class Billing {
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "booking_id", referencedColumnName = "id", nullable = false)
-    private Booking booking;
+//    @ManyToOne(fetch = FetchType.LAZY)
+//    @JoinColumn(name = "booking_id", referencedColumnName = "id", nullable = false)
+//    private Booking booking;
 
 
     @Id
@@ -68,9 +68,14 @@ public class Billing {
     private String finalImage;
 
     @NotNull
+    @Enumerated(EnumType.STRING)
     @ColumnDefault("'WAITING'")
     @Column(name = "status", nullable = false)
     private BillingStatus status;
+
+    @Column(name = "penalty_cost")
+    private Double penaltyCost;
+
 }
 //create table public.billings
 //(
