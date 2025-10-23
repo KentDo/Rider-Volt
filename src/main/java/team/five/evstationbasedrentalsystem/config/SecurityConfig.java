@@ -48,7 +48,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(appProperties.getCors().getAllowedOrigins());
+        config.setAllowedOriginPatterns(appProperties.getCors().getAllowedOrigins());
         config.setAllowedMethods(appProperties.getCors().getAllowedMethods());
         config.setAllowedHeaders(appProperties.getCors().getAllowedHeaders());
         config.setExposedHeaders(appProperties.getCors().getExposedHeaders());
