@@ -7,9 +7,6 @@ import java.time.Instant;
 @Data
 public class CreateBillingRequest {
     @NotNull
-    private Long renterId;
-
-    @NotNull
     private Long modelId;
 
     @NotNull

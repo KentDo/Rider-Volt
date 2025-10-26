@@ -23,7 +23,7 @@ public class CorsConfig implements WebMvcConfigurer {
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/**") // Áp dụng cho tất cả các endpoint
-            .allowedOrigins(appProperties.getCors().getAllowedOrigins().toArray(new String[0])) // Sử dụng danh sách origins từ application.properties
+            .allowedOriginPatterns(appProperties.getCors().getAllowedOrigins().toArray(new String[0])) // Hỗ trợ wildcard như http://localhost:*
             .allowedMethods(appProperties.getCors().getAllowedMethods().toArray(new String[0])) // Sử dụng allowed methods từ config
             .allowedHeaders(appProperties.getCors().getAllowedHeaders().toArray(new String[0])) // Sử dụng allowed headers từ config
             .exposedHeaders(appProperties.getCors().getExposedHeaders().toArray(new String[0])) // Thêm exposed headers

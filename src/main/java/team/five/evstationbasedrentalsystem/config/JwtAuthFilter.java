@@ -75,6 +75,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
                 Account account = accountRepository.findByEmailAndRole(email, role.name())
                         .orElseThrow(() -> new UsernameNotFoundException("Account not found: " + email));
+                System.out.printf(">>> Authenticated account %s with id %s%n", email, account.getId());
 
                 CustomAccountPrincipal principal = new CustomAccountPrincipal(account);
 

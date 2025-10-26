@@ -31,6 +31,10 @@ public class CustomAccountPrincipal implements UserDetails {
         return id;
     }
 
+    public String getEmail() {
+        return email;
+    }
+
     public AccountRole getRole() {
         return role;
     }
