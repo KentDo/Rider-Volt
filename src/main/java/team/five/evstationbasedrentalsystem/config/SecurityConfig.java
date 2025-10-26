@@ -13,6 +13,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import java.time.Duration;
 
 @Configuration
 @EnableMethodSecurity
@@ -45,20 +46,25 @@ public class SecurityConfig {
         return http.build();
     }
 
-    @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
-        CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOriginPatterns(appProperties.getCors().getAllowedOrigins());
-        config.setAllowedMethods(appProperties.getCors().getAllowedMethods());
-        config.setAllowedHeaders(appProperties.getCors().getAllowedHeaders());
-        config.setExposedHeaders(appProperties.getCors().getExposedHeaders());
-        config.setAllowCredentials(true);
-        config.setMaxAge(appProperties.getCors().getMaxAge());
+   @Bean
+public CorsConfigurationSource corsConfigurationSource() {
+    CorsConfiguration config = new CorsConfiguration();
+    // Cho phép wildcard cổng (localhost:*)
+    config.setAllowedOriginPatterns(appProperties.getCors().getAllowedOrigins());
+    config.setAllowedMethods(appProperties.getCors().getAllowedMethods());
+    config.setAllowedHeaders(appProperties.getCors().getAllowedHeaders());
 
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", config);
-        return source;
-    }
+    // KHÔNG cần expose các header Access-Control-*
+    config.setExposedHeaders(List.of("Authorization", "Content-Type"));
+
+    config.setAllowCredentials(true);
+    // app.cors.max-age=3600 (giây) -> Duration
+    config.setMaxAge(Duration.ofSeconds(appProperties.getCors().getMaxAge()));
+
+    UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+    source.registerCorsConfiguration("/**", config);
+    return source;
+}
 
     @Bean
     public BCryptPasswordEncoder encoder() {
