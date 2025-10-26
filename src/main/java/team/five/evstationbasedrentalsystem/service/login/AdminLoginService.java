@@ -20,6 +20,7 @@ public class AdminLoginService {
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
     public AuthPair authenticate(String email, String password) {
+
         Account admin = accountRepository.findByEmailAndRole(email, AccountRole.ADMIN.name())
                 .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
         if (!encoder.matches(password, admin.getPassword())) {

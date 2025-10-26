@@ -20,6 +20,7 @@ public class RenterLoginService {
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
     public AuthPair authenticate(String email, String password) {
+
         Account renter = accountRepository.findByEmailAndRole(email, AccountRole.RENTER.name())
                 .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
         if (!encoder.matches(password, renter.getPassword())) {

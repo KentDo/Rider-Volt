@@ -24,6 +24,7 @@ public class BillingService {
     @Transactional
     public StaffBillingResponse updatePreImageForStaff(Long billingId, String preImage, Long staffId) {
         // Get the staff member's station
+
         Account staffAccount = accountRepository.findById(staffId)
                 .orElseThrow(() -> new ResourceNotFoundException("Staff not found with id: " + staffId));
 
