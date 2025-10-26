@@ -34,11 +34,15 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     }
 
     @Override
-    protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getRequestURI();
-        return appProperties.getSecurity().getPermitAllEndpoints().stream()
-                .anyMatch(pattern -> pathMatcher.match(pattern, path));
+protected boolean shouldNotFilter(HttpServletRequest request) {
+    // Bỏ qua mọi preflight
+    if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
+        return true;
     }
+    String path = request.getRequestURI();
+    return appProperties.getSecurity().getPermitAllEndpoints().stream()
+            .anyMatch(pattern -> pathMatcher.match(pattern, path));
+}
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
