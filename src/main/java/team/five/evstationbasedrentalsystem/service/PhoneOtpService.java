@@ -68,7 +68,10 @@ public class PhoneOtpService {
         String otpHash = passwordEncoder.encode(otp);
 
         PhoneOtp phoneOtp = new PhoneOtp();
-        phoneOtp.setAccountId(accountId);
+        Account account = accountRepository.findById(accountId)
+                .orElseThrow(() -> new RuntimeException("Account not found"));
+        phoneOtp.setAccount(account);
+
         phoneOtp.setOtpHash(otpHash);
         phoneOtp.setCreatedAt(Instant.now());
         phoneOtp.setExpiresAt(Instant.now().plus(OTP_TTL));

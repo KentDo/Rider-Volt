@@ -11,6 +11,8 @@ import team.five.evstationbasedrentalsystem.exception.ConflictException;
 import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
 import team.five.evstationbasedrentalsystem.repository.AccountRepository;
 
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class AccountService {
@@ -45,5 +47,8 @@ public class AccountService {
         targetAccount.setStatus(status);
         Account updatedAccount = accountRepository.save(targetAccount);
         return new AccountResponse(updatedAccount);
+    }
+    public List<Account> getRiskyCustomers() {
+        return accountRepository.findRiskyCustomers();
     }
 }

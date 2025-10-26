@@ -66,4 +66,8 @@ public class StationService {
                 .orElseThrow(() -> new ResourceNotFoundException("Station not found"));
         stationRepository.delete(station);
     }
+    public List<Station> getStationsWithStaff() {
+        return stationRepository.findAllWithStaff();
+    }
+
 }

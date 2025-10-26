@@ -8,6 +8,7 @@ import team.five.evstationbasedrentalsystem.entity.Account;
 import team.five.evstationbasedrentalsystem.enums.AccountStatus;
 
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -19,4 +20,6 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
            nativeQuery = true)
     Optional<Account> findByEmailAndRole(@Param("email") String email, @Param("role") String role);
     Long countByStatus(AccountStatus status);
+    @Query("SELECT a FROM Account a WHERE a.role = 'RENTER' AND a.riskScore > 0")
+    List<Account> findRiskyCustomers();
 }

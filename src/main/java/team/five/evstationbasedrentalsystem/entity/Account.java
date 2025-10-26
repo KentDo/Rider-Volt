@@ -1,5 +1,7 @@
 package team.five.evstationbasedrentalsystem.entity;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
@@ -21,12 +23,10 @@ public class Account {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotNull
-    @Column(nullable = false)
+    @NotNull @Column(nullable = false)
     private String email;
 
-    @NotNull
-    @Column(nullable = false)
+    @NotNull @Column(nullable = false)
     private String password;
 
     private String avatar;
@@ -35,13 +35,16 @@ public class Account {
     private String name;
     private String phone;
 
+    // ❗ tránh recursion giữa Billing ↔ Account
     @OneToMany(mappedBy = "renter")
+    @JsonIgnoreProperties("renter")
     private Set<Billing> billings = new LinkedHashSet<>();
 
+    // ❗ tránh recursion giữa Station ↔ Account
     @OneToOne(mappedBy = "staff")
+    @JsonBackReference
     private Station station;
 
-    // ✅ Không cần @TypeDef
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, columnDefinition = "accounts_role")
     @ColumnDefault("'RENTER'::accounts_role")
@@ -56,9 +59,6 @@ public class Account {
     @ColumnDefault("false")
     private boolean phoneVerified = false;
 
-    public boolean isPhoneVerified() {
-        return phoneVerified;
-    }
-
-    public void setPhoneVerified(boolean b) {}
+    @Column(name = "risk_score", nullable = false)
+    private int riskScore = 0;
 }

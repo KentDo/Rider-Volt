@@ -12,6 +12,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import team.five.evstationbasedrentalsystem.dto.request.StationRequest;
 import team.five.evstationbasedrentalsystem.dto.response.StationResponse;
+import team.five.evstationbasedrentalsystem.entity.Station;
 import team.five.evstationbasedrentalsystem.service.StationService;
 
 import java.util.List;
@@ -95,4 +96,9 @@ public class StationController {
         stationService.deleteStation(id);
         return ResponseEntity.ok().build();
     }
+    @GetMapping("/admin/stations/staff")
+    public ResponseEntity<List<Station>> getStationStaff() {
+        return ResponseEntity.ok(stationService.getStationsWithStaff());
+    }
+
 }
