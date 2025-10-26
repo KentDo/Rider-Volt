@@ -24,7 +24,19 @@ public class EdgeCorsFilterConfig {
     public FilterRegistrationBean<CorsFilter> corsFilterRegistration() {
         CorsConfiguration c = new CorsConfiguration();
         // hỗ trợ http://localhost:* nhờ patterns
-        c.setAllowedOriginPatterns(app.getCors().getAllowedOrigins());
+        var allowedOrigins = app.getCors().getAllowedOrigins();
+        var originPatterns = allowedOrigins.stream()
+            .filter(origin -> origin.contains("*"))
+            .toList();
+        var exactOrigins = allowedOrigins.stream()
+            .filter(origin -> !origin.contains("*"))
+            .toList();
+        if (!originPatterns.isEmpty()) {
+            c.setAllowedOriginPatterns(originPatterns);
+        }
+        if (!exactOrigins.isEmpty()) {
+            c.setAllowedOrigins(exactOrigins);
+        }
         c.setAllowedMethods(app.getCors().getAllowedMethods());
         c.setAllowedHeaders(app.getCors().getAllowedHeaders());
         c.setExposedHeaders(List.of("Authorization", "Content-Type"));
