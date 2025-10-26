@@ -4,6 +4,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import java.util.List;
+
 @Configuration
 public class CorsConfig implements WebMvcConfigurer {
 
@@ -15,20 +17,44 @@ public class CorsConfig implements WebMvcConfigurer {
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
-        registry.addMapping("/**") // Áp dụng cho tất cả các endpoint
-            .allowedOrigins(appProperties.getCors().getAllowedOrigins().toArray(new String[0])) // Sử dụng danh sách origins từ application.properties
-            .allowedMethods(appProperties.getCors().getAllowedMethods().toArray(new String[0])) // Sử dụng allowed methods từ config
-            .allowedHeaders(appProperties.getCors().getAllowedHeaders().toArray(new String[0])) // Sử dụng allowed headers từ config
-            .exposedHeaders(appProperties.getCors().getExposedHeaders().toArray(new String[0])) // Thêm exposed headers
-            .allowCredentials(true)
-            // Với WebMvcConfigurer, maxAge dùng giây (long) là đúng
-            .maxAge(cors.getMaxAge());
+        var corsProps = appProperties.getCors();
 
-        if (exactOrigins.length > 0) {
-            registration.allowedOrigins(exactOrigins);
+        List<String> allowedOrigins = corsProps.getAllowedOrigins();
+        List<String> allowedMethods = corsProps.getAllowedMethods();
+        List<String> allowedHeaders = corsProps.getAllowedHeaders();
+        List<String> exposedHeaders = corsProps.getExposedHeaders();
+        Long maxAge = corsProps.getMaxAge(); // giây
+
+        // Đăng ký
+        var reg = registry.addMapping("/**")
+            .allowedMethods(allowedMethods == null || allowedMethods.isEmpty()
+                    ? new String[]{"GET","POST","PUT","PATCH","DELETE","OPTIONS"}
+                    : allowedMethods.toArray(String[]::new))
+            .allowedHeaders(allowedHeaders == null || allowedHeaders.isEmpty()
+                    ? new String[]{"Authorization","Content-Type","X-Requested-With","Accept","Origin"}
+                    : allowedHeaders.toArray(String[]::new))
+            .exposedHeaders(exposedHeaders == null
+                    ? new String[]{} : exposedHeaders.toArray(String[]::new))
+            .allowCredentials(true)
+            .maxAge(maxAge == null ? 3600L : maxAge);
+
+        // Nếu có ký tự '*' trong origin → dùng originPatterns, ngược lại dùng origins thường
+        boolean usePatterns = false;
+        if (allowedOrigins == null || allowedOrigins.isEmpty()) {
+            usePatterns = true; // fallback dev
+        } else {
+            for (String o : allowedOrigins) {
+                if (o.contains("*")) { usePatterns = true; break; }
+            }
         }
-        if (originPatterns.length > 0) {
-            registration.allowedOriginPatterns(originPatterns);
+        if (usePatterns) {
+            reg.allowedOriginPatterns(
+                (allowedOrigins == null || allowedOrigins.isEmpty())
+                    ? new String[]{"*"}
+                    : allowedOrigins.toArray(String[]::new)
+            );
+        } else {
+            reg.allowedOrigins(allowedOrigins.toArray(String[]::new));
         }
     }
 }
