@@ -47,4 +47,7 @@ public class Vehicle {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, columnDefinition = "vehicles_status")
     private VehicleStatus status = VehicleStatus.AVAILABLE;
+
+    @Column(name = "current_pin", nullable = false)
+    private int currentPin;
 }

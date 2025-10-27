@@ -22,6 +22,7 @@ public class VehicleResponse {
     private String stationAddress;
     private BigDecimal stationLatitude;
     private BigDecimal stationLongitude;
+    private int currentPin;
 
     public VehicleResponse(Vehicle vehicle) {
         this.vehicleId = vehicle.getId();
@@ -34,6 +35,7 @@ public class VehicleResponse {
             this.imageUrl = vehicle.getModel().getPhotoUrl();
         }
         this.status = vehicle.getStatus();
+        this.currentPin = vehicle.getCurrentPin();
         if (vehicle.getStation() != null) {
             this.stationName = vehicle.getStation().getName();
             this.stationAddress = vehicle.getStation().getAddress();
