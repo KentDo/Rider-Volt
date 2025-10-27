@@ -16,6 +16,7 @@ import java.util.Set;
 @Setter
 @Entity
 @Table(name = "models")
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "vehicles"})
 public class Model {
 
     @Id

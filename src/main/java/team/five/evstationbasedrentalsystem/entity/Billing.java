@@ -16,6 +16,7 @@ import java.time.Instant;
 @Setter
 @Entity
 @Table(name = "billings")
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class Billing {
 
     @Id

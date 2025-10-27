@@ -16,7 +16,6 @@
     <artifactId>EV-Station-based-Rental-System</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>EV-Station-based-Rental-System</name>
-    <description>EV Station-based Rental System</description>
 
     <properties>
         <java.version>17</java.version>
@@ -24,52 +23,48 @@
 
     <dependencies>
 
-        <!-- 🌐 Spring Boot Web -->
+        <!-- 🌐 Spring Boot Core -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
 
-        <!-- 🔐 Spring Security -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
 
-        <!-- 🧠 JPA / Hibernate -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
         </dependency>
 
-        <!-- 🧩 PostgreSQL -->
+        <!-- 🧠 PostgreSQL -->
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <version>42.7.8</version>
         </dependency>
 
-        <!-- 🧩 Hibernate Core (cho @TypeDef, enum PostgreSQL, v.v.) -->
+        <!-- 🧩 Hibernate -->
         <dependency>
             <groupId>org.hibernate.orm</groupId>
             <artifactId>hibernate-core</artifactId>
             <version>6.2.9.Final</version>
         </dependency>
 
-        <!-- 🧩 Hibernate Types (hỗ trợ PostgreSQL enum & JSONB) -->
         <dependency>
             <groupId>com.vladmihalcea</groupId>
             <artifactId>hibernate-types-60</artifactId>
             <version>2.21.1</version>
         </dependency>
 
-        <!-- 💳 PayOS SDK (chính thức từ GitHub qua JitPack) -->
+        <!-- 💳 PayOS SDK (Maven Central chính thức) -->
         <dependency>
             <groupId>vn.payos</groupId>
             <artifactId>payos-java</artifactId>
             <version>2.0.1</version>
         </dependency>
-
 
         <!-- 🔐 JWT -->
         <dependency>
@@ -90,14 +85,14 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- ☁️ Cloudinary (upload ảnh CCCD/GPLX) -->
+        <!-- ☁️ Cloudinary -->
         <dependency>
             <groupId>com.cloudinary</groupId>
             <artifactId>cloudinary-http44</artifactId>
             <version>1.38.0</version>
         </dependency>
 
-        <!-- 🧾 Swagger UI -->
+        <!-- 🧾 Swagger -->
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
@@ -112,13 +107,6 @@
             <scope>provided</scope>
         </dependency>
 
-        <!-- 🧪 Testing -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-test</artifactId>
-            <scope>test</scope>
-        </dependency>
-
         <!-- ♻️ DevTools -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -126,45 +114,39 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- 🧪 Test -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+
+        <!-- ✅ Validation (Bean Validator / Jakarta Validation) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+
     </dependencies>
 
     <build>
         <plugins>
-            <!-- ☕ Java 17 -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.11.0</version>
                 <configuration>
                     <release>17</release>
-                    <annotationProcessorPaths>
-                        <path>
-                            <groupId>org.springframework.boot</groupId>
-                            <artifactId>spring-boot-configuration-processor</artifactId>
-                            <version>${project.parent.version}</version>
-                        </path>
-                        <path>
-                            <groupId>org.projectlombok</groupId>
-                            <artifactId>lombok</artifactId>
-                            <version>1.18.34</version>
-                        </path>
-                    </annotationProcessorPaths>
                 </configuration>
             </plugin>
 
-            <!-- 🚀 Spring Boot Plugin -->
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
         </plugins>
     </build>
-
-    <repositories>
-        <repository>
-            <id>jitpack.io</id>
-            <url>https://jitpack.io</url>
-        </repository>
-    </repositories>
 
 </project>

@@ -21,6 +21,7 @@ import java.util.Set;
 @Table(name = "accounts")
 @DynamicInsert
 @DynamicUpdate
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "billings", "station"})
 public class Account {
 
     @Id
@@ -82,10 +83,10 @@ public class Account {
     // RELATIONSHIPS
     // =========================
     @OneToMany(mappedBy = "renter")
-    @JsonIgnoreProperties("renter")
+    @JsonIgnoreProperties({"renter", "vehicle"})
     private Set<Billing> billings = new LinkedHashSet<>();
 
     @OneToOne(mappedBy = "staff")
-    @JsonBackReference
+    @JsonIgnoreProperties({"staff", "vehicles"})
     private Station station;
 }

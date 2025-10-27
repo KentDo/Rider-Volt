@@ -41,6 +41,6 @@ public class Station {
     private String address;
 
     @OneToMany(mappedBy = "station")
-    @JsonIgnoreProperties({"station", "hibernateLazyInitializer", "handler"})
+    @JsonIgnoreProperties({"station", "billings", "hibernateLazyInitializer", "handler"})
     private Set<Vehicle> vehicles = new LinkedHashSet<>();
 }

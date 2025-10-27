@@ -16,6 +16,7 @@ import java.util.Set;
 @Setter
 @Entity
 @Table(name = "vehicles")
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class Vehicle {
 
     @Id
@@ -29,18 +30,18 @@ public class Vehicle {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @OnDelete(action = OnDeleteAction.CASCADE)
     @JoinColumn(name = "model_id", nullable = false)
-    @JsonIgnoreProperties("vehicles")
+    @JsonIgnoreProperties({"vehicles"})
     private Model model;
 
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @OnDelete(action = OnDeleteAction.CASCADE)
     @JoinColumn(name = "station_id", nullable = false)
-    @JsonIgnoreProperties("vehicles")
+    @JsonIgnoreProperties({"vehicles", "staff"})
     private Station station;
 
     @OneToMany(mappedBy = "vehicle")
-    @JsonIgnoreProperties("vehicle")
+    @JsonIgnoreProperties({"vehicle", "renter"})
     private Set<Billing> billings = new LinkedHashSet<>();
 
     @Enumerated(EnumType.STRING)
