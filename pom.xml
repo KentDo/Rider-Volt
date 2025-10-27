@@ -24,42 +24,52 @@
 
     <dependencies>
 
-        <!-- 🌐 Spring Boot Core -->
+        <!-- 🌐 Spring Boot Web -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
 
+        <!-- 🔐 Spring Security -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
 
+        <!-- 🧠 JPA / Hibernate -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
         </dependency>
 
-        <!-- 🧠 PostgreSQL -->
+        <!-- 🧩 PostgreSQL -->
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <version>42.7.8</version>
         </dependency>
 
-        <!-- 🧩 Hibernate Core (bổ sung để có @TypeDef, Type, v.v.) -->
+        <!-- 🧩 Hibernate Core (cho @TypeDef, enum PostgreSQL, v.v.) -->
         <dependency>
             <groupId>org.hibernate.orm</groupId>
             <artifactId>hibernate-core</artifactId>
             <version>6.2.9.Final</version>
         </dependency>
 
-        <!-- 🧩 Hibernate Types (PostgreSQL enum) -->
+        <!-- 🧩 Hibernate Types (hỗ trợ PostgreSQL enum & JSONB) -->
         <dependency>
             <groupId>com.vladmihalcea</groupId>
             <artifactId>hibernate-types-60</artifactId>
             <version>2.21.1</version>
         </dependency>
+
+        <!-- 💳 PayOS SDK (chính thức từ GitHub qua JitPack) -->
+        <dependency>
+            <groupId>vn.payos</groupId>
+            <artifactId>payos-java</artifactId>
+            <version>2.0.1</version>
+        </dependency>
+
 
         <!-- 🔐 JWT -->
         <dependency>
@@ -80,23 +90,14 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- ☁️ Cloudinary -->
+        <!-- ☁️ Cloudinary (upload ảnh CCCD/GPLX) -->
         <dependency>
             <groupId>com.cloudinary</groupId>
             <artifactId>cloudinary-http44</artifactId>
             <version>1.38.0</version>
         </dependency>
 
-        <!-- 📞 Twilio (optional: bật khi cần SMS thật) -->
-        <!--
-        <dependency>
-            <groupId>com.twilio.sdk</groupId>
-            <artifactId>twilio</artifactId>
-            <version>9.13.0</version>
-        </dependency>
-        -->
-
-        <!-- 🧾 Swagger -->
+        <!-- 🧾 Swagger UI -->
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
@@ -111,31 +112,19 @@
             <scope>provided</scope>
         </dependency>
 
-        <!-- 🧪 Test + DevTools -->
+        <!-- 🧪 Testing -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
 
+        <!-- ♻️ DevTools -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-devtools</artifactId>
             <scope>runtime</scope>
         </dependency>
-
-        <dependency>
-            <groupId>org.hibernate.orm</groupId>
-            <artifactId>hibernate-core</artifactId>
-            <version>6.2.9.Final</version>
-        </dependency>
-
-        <dependency>
-            <groupId>com.vladmihalcea</groupId>
-            <artifactId>hibernate-types-60</artifactId>
-            <version>2.21.1</version>
-        </dependency>
-
 
     </dependencies>
 
@@ -163,12 +152,19 @@
                 </configuration>
             </plugin>
 
-            <!-- 🚀 Spring Boot -->
+            <!-- 🚀 Spring Boot Plugin -->
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
         </plugins>
     </build>
+
+    <repositories>
+        <repository>
+            <id>jitpack.io</id>
+            <url>https://jitpack.io</url>
+        </repository>
+    </repositories>
 
 </project>

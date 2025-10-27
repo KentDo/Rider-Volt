@@ -25,6 +25,7 @@ public class AuthService {
         account.setPhone(req.getPhone());
         account.setPassword(encoder.encode(req.getPassword()));
         account.setStatus(AccountStatus.INACTIVE);
+        // Luôn set role là RENTER khi đăng ký
         account.setRole(AccountRole.RENTER);
         account.setStatus(AccountStatus.INACTIVE);
         accountRepository.save(account);

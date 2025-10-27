@@ -1,12 +1,17 @@
 package team.five.evstationbasedrentalsystem.service.billing;
 
+import org.springframework.transaction.annotation.Transactional;
+
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import team.five.evstationbasedrentalsystem.dto.request.billing.CreateBillingRequest;
 import team.five.evstationbasedrentalsystem.entity.Account;
 import team.five.evstationbasedrentalsystem.entity.Billing;
 import team.five.evstationbasedrentalsystem.entity.Vehicle;
 import team.five.evstationbasedrentalsystem.enums.BillingStatus;
+import team.five.evstationbasedrentalsystem.enums.AccountStatus;
 import team.five.evstationbasedrentalsystem.enums.VehicleStatus;
 import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
 import team.five.evstationbasedrentalsystem.repository.BillingRepository;
@@ -37,20 +42,32 @@ public class RenterBillingService {
         Account renter = accountRepository.findById(renterId)
                 .orElseThrow(() -> new ResourceNotFoundException("Renter not found"));
 
+        // Business rule: INACTIVE renter cannot create a rental
+        if (renter.getStatus() == AccountStatus.INACTIVE) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.FORBIDDEN,
+                    "Your account is INACTIVE and cannot create a rental. Please complete verification or contact support."
+            );
+        }
+
         // Validate request times
         if (request.getStartDay() == null || request.getEndDay() == null || request.getEndDay().isBefore(request.getStartDay())) {
             throw new IllegalArgumentException("Invalid startDay/endDay");
         }
 
         // Use existing repository method that returns List and take the first element safely
-        Vehicle vehicle = vehicleRepository.findByStationIdAndModelIdAndStatus(
+    Vehicle vehicle = vehicleRepository.findByStationIdAndModelIdAndStatus(
                 request.getStationId(),
                 request.getModelId(),
                 VehicleStatus.AVAILABLE.name()
 
         );
-
-
+    if (vehicle == null) {
+        throw new org.springframework.web.server.ResponseStatusException(
+            org.springframework.http.HttpStatus.CONFLICT,
+            "No AVAILABLE vehicle found for the given station and model"
+        );
+    }
 
 
 
@@ -107,6 +124,105 @@ public class RenterBillingService {
 
         return billingRepository.findByRenterIdAndStatus(renterId, status);
     }
+
+    /**
+     * Get billing list for renter with optional status, mapped to response
+     */
+    public List<RenterBillingResponse> getRenterBillings(Long renterId, BillingStatus status) {
+        if (status == null) {
+            return getRenterBillings(renterId);
+        }
+        return convertToResponse(billingRepository.findByRenterIdAndStatus(renterId, status));
+    }
+
+    /**
+     * Get billing detail for renter ensuring ownership
+     */
+    public RenterBillingResponse getRenterBillingDetail(Long renterId, Long billingId) {
+        // Check ownership
+        Billing b = billingRepository.findByIdAndRenterId(billingId, renterId);
+        if (b == null) {
+            throw new ResourceNotFoundException("Billing not found for renter: " + billingId);
+        }
+        return convertToResponse(b);
+    }
+
+    /**
+     * Get renter billing history with pagination and optional filters
+     */
+    public Page<RenterBillingResponse> getRenterBillings(
+            Long renterId,
+            BillingStatus status,
+            Instant from,
+            Instant to,
+            Pageable pageable
+    ) {
+        if (!accountRepository.existsById(renterId)) {
+            throw new ResourceNotFoundException("Renter not found with id: " + renterId);
+        }
+    java.util.List<BillingStatus> allowed = java.util.List.of(BillingStatus.DONE, BillingStatus.CANCELLED);
+    Page<Billing> page = billingRepository.searchRenterBillings(
+        renterId,
+        status,
+        from,
+        to,
+        allowed,
+        pageable
+    );
+        return page.map(RenterBillingResponse::new);
+    }
+
+    /**
+     * Simple history: all DONE or CANCELLED bills for renter (no paging/time)
+     */
+    public List<RenterBillingResponse> getRenterHistory(Long renterId) {
+        if (!accountRepository.existsById(renterId)) {
+            throw new ResourceNotFoundException("Renter not found with id: " + renterId);
+        }
+        java.util.List<BillingStatus> statuses = java.util.List.of(BillingStatus.DONE, BillingStatus.CANCELLED);
+        List<Billing> list = billingRepository.findByRenterIdAndStatusIn(renterId, statuses);
+        return convertToResponse(list);
+    }
+
+    /**
+     * Renter check-in request: set pre-image while keeping status PAYED.
+     * Staff will later approve check-in to move PAYED -> RENTING.
+     */
+    public RenterBillingResponse renterCheckIn(Long renterId, Long billingId, String preImage) {
+        Billing billing = billingRepository.findByIdAndRenterId(billingId, renterId);
+        if (billing == null) {
+            throw new ResourceNotFoundException("Billing not found for renter: " + billingId);
+        }
+        if (billing.getStatus() != BillingStatus.PAYED) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.CONFLICT,
+                    "Billing status must be PAYED to request check-in"
+            );
+        }
+        if (preImage != null && !preImage.isBlank()) {
+            billing.setPreImage(preImage);
+        }
+        return convertToResponse(billingRepository.save(billing));
+    }
+
+    /**
+     * Renter check-out: set final-image, optional penalty, and move status from RENTING -> DONE
+     */
+    public RenterBillingResponse renterCheckOut(Long renterId, Long billingId, String finalImage) {
+        Billing billing = billingRepository.findByIdAndRenterId(billingId, renterId);
+        if (billing == null) {
+            throw new ResourceNotFoundException("Billing not found for renter: " + billingId);
+        }
+        if (billing.getStatus() != BillingStatus.RENTING) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.CONFLICT,
+                    "Billing status must be RENTING to check-out"
+            );
+        }
+        // Renter requests return: provide final image; Staff will inspect and finalize
+        billing.setFinalImage(finalImage);
+        return convertToResponse(billingRepository.save(billing));
+    }
     private RenterBillingResponse convertToResponse(Billing billing) {
         return new RenterBillingResponse(billing);
     }
@@ -114,5 +230,31 @@ public class RenterBillingService {
         return billings.stream()
                 .map(RenterBillingResponse::new)
                 .toList();
+    }
+
+    @Transactional
+    public RenterBillingResponse cancelBilling(Long renterId, Long billingId) {
+        Billing billing = billingRepository.findByIdAndRenterId(billingId, renterId);
+        if (billing == null) {
+            throw new ResourceNotFoundException("Billing not found for renter: " + billingId);
+        }
+
+        if (billing.getStatus() != BillingStatus.WAITING) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.CONFLICT,
+                    "Only billings with status WAITING can be cancelled."
+            );
+        }
+
+        billing.setStatus(BillingStatus.CANCELLED);
+
+        Vehicle vehicle = billing.getVehicle();
+        if (vehicle != null) {
+            vehicle.setStatus(VehicleStatus.AVAILABLE);
+            vehicleRepository.save(vehicle);
+        }
+
+        Billing updatedBilling = billingRepository.save(billing);
+        return convertToResponse(updatedBilling);
     }
 }

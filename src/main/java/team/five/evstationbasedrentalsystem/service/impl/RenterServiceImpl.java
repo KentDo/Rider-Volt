@@ -1,5 +1,8 @@
 package team.five.evstationbasedrentalsystem.service.impl;
 
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -14,9 +17,11 @@ import team.five.evstationbasedrentalsystem.enums.BillingStatus;
 import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
 import team.five.evstationbasedrentalsystem.repository.AccountRepository;
 import team.five.evstationbasedrentalsystem.repository.BillingRepository;
+// import team.five.evstationbasedrentalsystem.service.CloudinaryService;
 import team.five.evstationbasedrentalsystem.service.RenterService;
 
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -25,6 +30,8 @@ public class RenterServiceImpl implements RenterService {
     private final AccountRepository accountRepository;
     private final BillingRepository billingRepository;
     private final PasswordEncoder passwordEncoder;
+    private final Validator validator;
+    // private final CloudinaryService cloudinaryService;
 
     @Override
     public RenterProfileResponse getProfile(Long userId) {
@@ -38,19 +45,23 @@ public class RenterServiceImpl implements RenterService {
         Account account = getAccountById(userId);
 
         if (request != null) {
-            if (request.getPhone() != null) {
+            // Chỉ cập nhật nếu phone được cung cấp và không rỗng
+            if (request.getPhone() != null && !request.getPhone().trim().isEmpty()) {
                 account.setPhone(request.getPhone());
             }
-            if (request.getName() != null) {
+            // Chỉ cập nhật nếu name được cung cấp và không rỗng
+            if (request.getName() != null && !request.getName().trim().isEmpty()) {
                 account.setName(request.getName());
             }
-            if (request.getPassword() != null) {
+            // Chỉ cập nhật nếu password được cung cấp và không rỗng
+            if (request.getPassword() != null && !request.getPassword().isEmpty()) {
                 account.setPassword(passwordEncoder.encode(request.getPassword()));
             }
         }
 
-        // Temporarily store the filename instead of uploading to Cloudinary
-        if (avatar != null) {
+        // Cập nhật avatar nếu được cung cấp và không rỗng
+        if (avatar != null && !avatar.isEmpty()) {
+            // Tạm thời lưu tên file, logic upload lên Cloudinary có thể thêm ở đây
             account.setAvatar(avatar.getOriginalFilename());
         }
 

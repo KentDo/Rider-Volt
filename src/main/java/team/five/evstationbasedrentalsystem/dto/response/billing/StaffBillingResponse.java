@@ -23,6 +23,8 @@ public class StaffBillingResponse {
     private String preImage;
     private String finalImage;
     private BillingStatus status;
+    private Double penaltyCost;
+    private String note; // optional message sent to renter, not persisted
 
     public StaffBillingResponse(Billing billing) {
         this.id = billing.getId();
@@ -38,5 +40,6 @@ public class StaffBillingResponse {
         this.preImage = billing.getPreImage();
         this.finalImage = billing.getFinalImage();
         this.status = billing.getStatus();
+        this.penaltyCost = billing.getPenaltyCost();
     }
 }

@@ -7,6 +7,8 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
+import org.hibernate.annotations.DynamicInsert;
+import org.hibernate.annotations.DynamicUpdate;
 import team.five.evstationbasedrentalsystem.enums.AccountRole;
 import team.five.evstationbasedrentalsystem.enums.AccountStatus;
 
@@ -16,35 +18,46 @@ import java.util.Set;
 @Getter
 @Setter
 @Entity
-@Table(name = "accounts", schema = "public")
+@Table(name = "accounts")
+@DynamicInsert
+@DynamicUpdate
 public class Account {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotNull @Column(nullable = false)
+    // =========================
+    // BASIC FIELDS
+    // =========================
+    @NotNull
+    @Column(name = "email", nullable = false, unique = true)
     private String email;
 
-    @NotNull @Column(nullable = false)
+    @NotNull
+    @Column(name = "password", nullable = false)
     private String password;
 
+    @Column(name = "avatar")
     private String avatar;
+
+    @Column(name = "cccd_url")
     private String cccdUrl;
+
+    @Column(name = "gplx_url")
     private String gplxUrl;
+
+    @NotNull
+    @Column(name = "name", nullable = false)
     private String name;
+
+    @NotNull
+    @Column(name = "phone", nullable = false)
     private String phone;
 
-    // ❗ tránh recursion giữa Billing ↔ Account
-    @OneToMany(mappedBy = "renter")
-    @JsonIgnoreProperties("renter")
-    private Set<Billing> billings = new LinkedHashSet<>();
-
-    // ❗ tránh recursion giữa Station ↔ Account
-    @OneToOne(mappedBy = "staff")
-    @JsonBackReference
-    private Station station;
-
+    // =========================
+    // ENUMS
+    // =========================
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, columnDefinition = "accounts_role")
     @ColumnDefault("'RENTER'::accounts_role")
@@ -55,10 +68,24 @@ public class Account {
     @ColumnDefault("'INACTIVE'::accounts_status")
     private AccountStatus status = AccountStatus.INACTIVE;
 
+    // =========================
+    // EXTRA ATTRIBUTES
+    // =========================
     @Column(name = "phone_verified")
     @ColumnDefault("false")
     private boolean phoneVerified = false;
 
     @Column(name = "risk_score", nullable = false)
     private int riskScore = 0;
+
+    // =========================
+    // RELATIONSHIPS
+    // =========================
+    @OneToMany(mappedBy = "renter")
+    @JsonIgnoreProperties("renter")
+    private Set<Billing> billings = new LinkedHashSet<>();
+
+    @OneToOne(mappedBy = "staff")
+    @JsonBackReference
+    private Station station;
 }

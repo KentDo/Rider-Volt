@@ -13,6 +13,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import team.five.evstationbasedrentalsystem.dto.request.billing.BillingFinalImageUpdateRequest;
 import team.five.evstationbasedrentalsystem.dto.request.billing.BillingPreImageUpdateRequest;
+import team.five.evstationbasedrentalsystem.dto.request.billing.ReturnInspectionRequest;
+import team.five.evstationbasedrentalsystem.dto.request.billing.StaffCheckInRequest;
 import team.five.evstationbasedrentalsystem.dto.response.billing.StaffBillingResponse;
 import team.five.evstationbasedrentalsystem.security.CustomAccountPrincipal;
 import team.five.evstationbasedrentalsystem.service.BillingService;
@@ -23,6 +25,20 @@ import team.five.evstationbasedrentalsystem.service.BillingService;
 @Tag(name = "Staff - Billing Management", description = "👷 Staff billing management APIs")
 public class StaffBillingController {
     private final BillingService billingService;
+
+    @GetMapping("/station")
+    @PreAuthorize("hasRole('STAFF')")
+    @Operation(
+            summary = "List billings for staff's station",
+            description = "Return all billings for vehicles in the staff's station."
+    )
+    public ResponseEntity<java.util.List<StaffBillingResponse>> listStationBillings(
+            @AuthenticationPrincipal CustomAccountPrincipal userPrincipal
+    ) {
+        java.util.List<StaffBillingResponse> billings =
+                billingService.getBillingsForStaffStation(userPrincipal.getId());
+        return ResponseEntity.ok(billings);
+    }
 
     @PatchMapping("/{id}/pre-image")
     @PreAuthorize("hasRole('STAFF')")
@@ -86,5 +102,90 @@ public class StaffBillingController {
             userPrincipal.getId()
         );
         return ResponseEntity.ok(updatedBilling);
+    }
+
+    @PostMapping("/{id}/approve-payment")
+    @PreAuthorize("hasRole('STAFF')")
+    @Operation(
+        summary = "Approve customer payment (manual)",
+        description = "Manually approve a customer's payment to move billing from WAITING to PAYED. Staff can only approve billings in their own station. Use this when auto webhook isn't available or for on-site payments."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Payment approved; billing is now PAYED"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized"),
+        @ApiResponse(responseCode = "403", description = "Forbidden - not staff"),
+        @ApiResponse(responseCode = "404", description = "Billing not found in staff's station"),
+        @ApiResponse(responseCode = "409", description = "Invalid state - only WAITING can be approved")
+    })
+    public ResponseEntity<StaffBillingResponse> approvePayment(
+        @PathVariable("id") Long billingId,
+        @AuthenticationPrincipal CustomAccountPrincipal userPrincipal
+    ) {
+        StaffBillingResponse updated = billingService.approvePaymentForStaff(billingId, userPrincipal.getId());
+        return ResponseEntity.ok(updated);
+    }
+
+    @PostMapping("/{id}/inspect-return")
+    @PreAuthorize("hasRole('STAFF')")
+    @Operation(
+        summary = "Inspect returned vehicle",
+        description = "Staff inspects return. If penaltyCost > 0, keep status RENTING and notify renter to pay penalty; if 0, set DONE."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Inspection recorded; status updated accordingly"),
+        @ApiResponse(responseCode = "409", description = "Invalid state - only RENTING can be inspected"),
+        @ApiResponse(responseCode = "404", description = "Billing not found in staff's station")
+    })
+    public ResponseEntity<StaffBillingResponse> inspectReturn(
+            @PathVariable("id") Long billingId,
+            @Valid @RequestBody ReturnInspectionRequest request,
+            @AuthenticationPrincipal CustomAccountPrincipal principal
+    ) {
+        StaffBillingResponse resp = billingService.inspectReturnForStaff(
+                billingId,
+                principal.getId(),
+                request.getFinalImage(),
+                request.getPenaltyCost()
+        );
+        // Echo note back (not persisted) so FE can show renter
+        resp.setNote(request.getNote());
+        return ResponseEntity.ok(resp);
+    }
+
+    @PostMapping("/{id}/approve-penalty")
+    @PreAuthorize("hasRole('STAFF')")
+    @Operation(summary = "Approve penalty payment", description = "After renter pays penalty out-of-band, staff approves to finalize billing -> DONE")
+    public ResponseEntity<StaffBillingResponse> approvePenalty(
+            @PathVariable("id") Long billingId,
+            @AuthenticationPrincipal CustomAccountPrincipal principal
+    ) {
+        StaffBillingResponse resp = billingService.approvePenaltyForStaff(billingId, principal.getId());
+        return ResponseEntity.ok(resp);
+    }
+
+    @PostMapping("/{id}/check-in")
+    @PreAuthorize("hasRole('STAFF')")
+    @Operation(summary = "Check-in by billing id", description = "Scan QR (billing id) or enter id to move PAYED -> RENTING; optionally set preImage.")
+    public ResponseEntity<StaffBillingResponse> checkInById(
+            @PathVariable("id") Long billingId,
+            @Valid @RequestBody(required = false) StaffCheckInRequest body,
+            @AuthenticationPrincipal CustomAccountPrincipal principal
+    ) {
+        String preImage = body != null ? body.getPreImage() : null;
+        StaffBillingResponse resp = billingService.checkInForStaff(billingId, principal.getId(), preImage);
+        return ResponseEntity.ok(resp);
+    }
+
+    @PostMapping("/check-in/by-phone")
+    @PreAuthorize("hasRole('STAFF')")
+    @Operation(summary = "Check-in by renter phone", description = "Find a PAYED billing by renter phone at staff's station; optionally set preImage; move to RENTING.")
+    public ResponseEntity<StaffBillingResponse> checkInByPhone(
+            @RequestParam("phone") String phone,
+            @Valid @RequestBody(required = false) StaffCheckInRequest body,
+            @AuthenticationPrincipal CustomAccountPrincipal principal
+    ) {
+        String preImage = body != null ? body.getPreImage() : null;
+        StaffBillingResponse resp = billingService.checkInByPhoneForStaff(phone, principal.getId(), preImage);
+        return ResponseEntity.ok(resp);
     }
 }
