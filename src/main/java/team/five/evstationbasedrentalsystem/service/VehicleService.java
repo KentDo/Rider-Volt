@@ -32,10 +32,11 @@ public class VehicleService {
     private final EntityManager entityManager;
 
 
-    public List<VehicleResponse> getVehiclesByStation(Long stationId) {return vehicleRepository.findAvailableVehiclesByStation(stationId, VehicleStatus.AVAILABLE.name())
-            .stream()
-            .map(VehicleResponse::new)
-            .collect(Collectors.toList());
+    public List<VehicleResponse> getVehiclesByStation(Long stationId) {
+        return vehicleRepository.findByStationId(stationId)
+                .stream()
+                .map(VehicleResponse::new)
+                .collect(Collectors.toList());
     }
 
     // Admin methods for vehicle management
@@ -117,14 +118,12 @@ public class VehicleService {
 
     public List<VehicleResponse> getAllVehicles() {
         return vehicleRepository.findAll().stream()
-            .filter(vehicle -> vehicle.getStatus() == VehicleStatus.AVAILABLE) // Only get active vehicles
             .map(VehicleResponse::new)
             .collect(Collectors.toList());
     }
 
     public Optional<VehicleResponse> getVehicleById(Long vehicleId) {
         return vehicleRepository.findById(vehicleId)
-            .filter(vehicle -> vehicle.getStatus() == VehicleStatus.AVAILABLE) // Only get active vehicle
             .map(VehicleResponse::new);
     }
 
@@ -172,6 +171,23 @@ public class VehicleService {
         // Get vehicles by status from staff's station using JPA method
         return vehicleRepository.findByStationIdAndStatus(staffStation.getId(), status)
                 .stream()
+                .map(VehicleResponse::new)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Get all vehicles (regardless of status) for staff members within their station
+     */
+    public List<VehicleResponse> getVehiclesForStaffStation(Long staffId) {
+        Account staffAccount = accountRepository.findById(staffId)
+                .orElseThrow(() -> new ResourceNotFoundException("Staff not found with id: " + staffId));
+
+        Station staffStation = staffAccount.getStation();
+        if (staffStation == null) {
+            throw new ResourceNotFoundException("Staff is not assigned to any station");
+        }
+
+        return vehicleRepository.findByStationId(staffStation.getId()).stream()
                 .map(VehicleResponse::new)
                 .collect(Collectors.toList());
     }

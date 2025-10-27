@@ -26,7 +26,13 @@ public class VehicleResponse {
     public VehicleResponse(Vehicle vehicle) {
         this.vehicleId = vehicle.getId();
         this.stationId = vehicle.getStation() != null ? vehicle.getStation().getId() : null;
-        this.model = vehicle.getModel() != null ? vehicle.getModel().getName() : null;
+        this.licensePlate = vehicle.getCode() != null ? vehicle.getCode() : "";
+        if (vehicle.getModel() != null) {
+            this.model = vehicle.getModel().getName();
+            this.vehicleType = vehicle.getModel().getType() != null ? vehicle.getModel().getType().name() : null;
+            this.pricePerDay = vehicle.getModel().getPricePerDay();
+            this.imageUrl = vehicle.getModel().getPhotoUrl();
+        }
         this.status = vehicle.getStatus();
         if (vehicle.getStation() != null) {
             this.stationName = vehicle.getStation().getName();
