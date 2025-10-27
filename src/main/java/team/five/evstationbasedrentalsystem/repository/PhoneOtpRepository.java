@@ -8,4 +8,5 @@ import java.util.List;
 public interface PhoneOtpRepository extends JpaRepository<PhoneOtp, Long> {
     List<PhoneOtp> findByAccountIdOrderByCreatedAtDesc(Long accountId);
     Optional<PhoneOtp> findTopByAccountIdAndUsedFalseOrderByCreatedAtDesc(Long accountId);
+    Optional<PhoneOtp> findTopByAccountIdAndPurposeAndUsedFalseOrderByCreatedAtDesc(Long accountId, String purpose);
 }

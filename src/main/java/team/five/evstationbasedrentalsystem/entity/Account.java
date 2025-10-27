@@ -11,7 +11,6 @@ import org.hibernate.annotations.DynamicInsert;
 import org.hibernate.annotations.DynamicUpdate;
 import team.five.evstationbasedrentalsystem.enums.AccountRole;
 import team.five.evstationbasedrentalsystem.enums.AccountStatus;
-
 import java.util.LinkedHashSet;
 import java.util.Set;
 
@@ -90,3 +89,10 @@ public class Account {
     @JsonIgnoreProperties({"staff", "vehicles"})
     private Station station;
 }
+
+
+
+
+
+
+

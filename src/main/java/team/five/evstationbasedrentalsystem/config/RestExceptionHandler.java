@@ -26,6 +26,9 @@ import java.util.Map;
 import team.five.evstationbasedrentalsystem.exception.BusinessValidationException;
 import team.five.evstationbasedrentalsystem.exception.ConflictException;
 import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
+import team.five.evstationbasedrentalsystem.service.InvalidOtpException;
+import team.five.evstationbasedrentalsystem.service.SmsSendException;
+import team.five.evstationbasedrentalsystem.service.TooManyRequestsException;
 import org.springframework.transaction.CannotCreateTransactionException;
 
 @ControllerAdvice
@@ -65,6 +68,21 @@ public class RestExceptionHandler {
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<Object> handleNotFound(ResourceNotFoundException ex, HttpServletRequest request) {
         return build(HttpStatus.NOT_FOUND, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(InvalidOtpException.class)
+    public ResponseEntity<Object> handleInvalidOtp(InvalidOtpException ex, HttpServletRequest request) {
+        return build(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(TooManyRequestsException.class)
+    public ResponseEntity<Object> handleTooManyRequests(TooManyRequestsException ex, HttpServletRequest request) {
+        return build(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(SmsSendException.class)
+    public ResponseEntity<Object> handleSmsSend(SmsSendException ex, HttpServletRequest request) {
+        return build(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), request);
     }
 
     @ExceptionHandler(ConflictException.class)
