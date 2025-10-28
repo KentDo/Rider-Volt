@@ -92,4 +92,39 @@ public interface BillingRepository extends JpaRepository<Billing, Long> {
         @Param("phone") String phone,
         @Param("stationId") Long stationId
     );
+
+    // ✅ 12a. Tìm tất cả billing theo phone và station của staff (tất cả status)
+    @Query("""
+        SELECT b FROM Billing b
+        WHERE b.renter.phone = :phone
+          AND b.vehicle.station.id = :stationId
+        ORDER BY b.id DESC
+        """)
+    java.util.List<Billing> findByRenterPhoneAndStation(
+        @Param("phone") String phone,
+        @Param("stationId") Long stationId
+    );
+
+    // ✅ 12b. Tìm tất cả billing theo email và station của staff (tất cả status)
+    @Query("""
+        SELECT b FROM Billing b
+        WHERE b.renter.email = :email
+          AND b.vehicle.station.id = :stationId
+        ORDER BY b.id DESC
+        """)
+    java.util.List<Billing> findByRenterEmailAndStation(
+        @Param("email") String email,
+        @Param("stationId") Long stationId
+    );
+
+    // ✅ 13. Tìm billing theo ID và station ID (cho staff check-in)
+    @Query("""
+        SELECT b FROM Billing b
+        WHERE b.id = :billingId
+          AND b.vehicle.station.id = :stationId
+        """)
+    java.util.Optional<Billing> findByIdAndStationId(
+        @Param("billingId") Long billingId,
+        @Param("stationId") Long stationId
+    );
 }
