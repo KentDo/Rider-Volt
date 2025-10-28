@@ -256,4 +256,79 @@ public class BillingService {
         Billing saved = billingRepository.save(billing);
         return new StaffBillingResponse(saved);
     }
+
+    /**
+     * API 1: Lấy tất cả billing của một trạm theo số điện thoại
+     */
+    public java.util.List<StaffBillingResponse> getBillingsByPhoneForStaff(String phone, Long staffId) {
+        Account staffAccount = accountRepository.findById(staffId)
+                .orElseThrow(() -> new ResourceNotFoundException("Staff not found with id: " + staffId));
+
+        Station staffStation = staffAccount.getStation();
+        if (staffStation == null) {
+            throw new ResourceNotFoundException("Staff is not assigned to any station");
+        }
+
+        java.util.List<Billing> billings = billingRepository.findByRenterPhoneAndStation(
+            phone, staffStation.getId()
+        );
+
+        return billings.stream().map(StaffBillingResponse::new).toList();
+    }
+
+    /**
+     * API 1b: Lấy tất cả billing của một trạm theo email
+     */
+    public java.util.List<StaffBillingResponse> getBillingsByEmailForStaff(String email, Long staffId) {
+        Account staffAccount = accountRepository.findById(staffId)
+                .orElseThrow(() -> new ResourceNotFoundException("Staff not found with id: " + staffId));
+
+        Station staffStation = staffAccount.getStation();
+        if (staffStation == null) {
+            throw new ResourceNotFoundException("Staff is not assigned to any station");
+        }
+
+        java.util.List<Billing> billings = billingRepository.findByRenterEmailAndStation(
+            email, staffStation.getId()
+        );
+
+        return billings.stream().map(StaffBillingResponse::new).toList();
+    }
+
+    /**
+     * API 2: Check-in billing (PAYED -> RENTING) với preImage
+     */
+    @Transactional
+    public StaffBillingResponse checkInBillingForStaff(Long billingId, String preImage, Long staffId) {
+        Account staffAccount = accountRepository.findById(staffId)
+                .orElseThrow(() -> new ResourceNotFoundException("Staff not found with id: " + staffId));
+
+        Station staffStation = staffAccount.getStation();
+        if (staffStation == null) {
+            throw new ResourceNotFoundException("Staff is not assigned to any station");
+        }
+
+        // Sử dụng method mới trong repository để đảm bảo billing thuộc station của staff
+        Billing billing = billingRepository.findByIdAndStationId(billingId, staffStation.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Billing not found in staff's station"));
+
+        if (billing.getStatus() != BillingStatus.PAYED) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.CONFLICT,
+                    "Only PAYED billings can be checked-in to RENTING"
+            );
+        }
+
+        // Cập nhật preImage và status
+        billing.setPreImage(preImage);
+        billing.setStatus(BillingStatus.RENTING);
+
+        // Cập nhật status của vehicle
+        Vehicle vehicle = billing.getVehicle();
+        vehicle.setStatus(VehicleStatus.RENTED);
+        vehicleRepository.save(vehicle);
+
+        Billing savedBilling = billingRepository.save(billing);
+        return new StaffBillingResponse(savedBilling);
+    }
 }

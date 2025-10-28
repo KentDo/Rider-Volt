@@ -176,16 +176,51 @@ public class StaffBillingController {
         return ResponseEntity.ok(resp);
     }
 
-    @PostMapping("/check-in/by-phone")
+
+    // ✅ API 1: Lấy tất cả billing theo số điện thoại
+    @GetMapping("/by-phone")
     @PreAuthorize("hasRole('STAFF')")
-    @Operation(summary = "Check-in by renter phone", description = "Find a PAYED billing by renter phone at staff's station; optionally set preImage; move to RENTING.")
-    public ResponseEntity<StaffBillingResponse> checkInByPhone(
-            @RequestParam("phone") String phone,
-            @Valid @RequestBody(required = false) StaffCheckInRequest body,
-            @AuthenticationPrincipal CustomAccountPrincipal principal
+    @Operation(
+        summary = "Get all billings by phone number",
+        description = "Get all billings for a specific phone number in staff's station. Returns billings in all statuses that the staff manages."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Billings retrieved successfully"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized - Invalid or missing authentication token"),
+        @ApiResponse(responseCode = "403", description = "Forbidden - User does not have staff role or is not assigned to any station"),
+        @ApiResponse(responseCode = "404", description = "Staff not found or not assigned to any station"),
+        @ApiResponse(responseCode = "500", description = "Internal server error")
+    })
+    public ResponseEntity<java.util.List<StaffBillingResponse>> getBillingsByPhone(
+        @Parameter(description = "Customer phone number", required = true, example = "0123456789")
+        @RequestParam("phone") String phone,
+        @AuthenticationPrincipal CustomAccountPrincipal userPrincipal
     ) {
-        String preImage = body != null ? body.getPreImage() : null;
-        StaffBillingResponse resp = billingService.checkInByPhoneForStaff(phone, principal.getId(), preImage);
-        return ResponseEntity.ok(resp);
+        java.util.List<StaffBillingResponse> billings = billingService.getBillingsByPhoneForStaff(phone, userPrincipal.getId());
+        return ResponseEntity.ok(billings);
+    }
+
+    // ✅ API 2: Lấy tất cả billing theo email
+    @GetMapping("/by-email")
+    @PreAuthorize("hasRole('STAFF')")
+    @Operation(
+        summary = "Get all billings by email address",
+        description = "Get all billings for a specific email address in staff's station. Returns billings in all statuses that the staff manages."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Billings retrieved successfully"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized - Invalid or missing authentication token"),
+        @ApiResponse(responseCode = "403", description = "Forbidden - User does not have staff role or is not assigned to any station"),
+        @ApiResponse(responseCode = "404", description = "Staff not found or not assigned to any station"),
+        @ApiResponse(responseCode = "500", description = "Internal server error")
+    })
+    public ResponseEntity<java.util.List<StaffBillingResponse>> getBillingsByEmail(
+        @Parameter(description = "Customer email address", required = true, example = "customer@example.com")
+        @RequestParam("email") String email,
+        @AuthenticationPrincipal CustomAccountPrincipal userPrincipal
+    ) {
+        java.util.List<StaffBillingResponse> billings = billingService.getBillingsByEmailForStaff(email, userPrincipal.getId());
+        return ResponseEntity.ok(billings);
     }
 }
+
