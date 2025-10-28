@@ -13,6 +13,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import team.five.evstationbasedrentalsystem.dto.request.ModelRequest;
 import team.five.evstationbasedrentalsystem.dto.response.ModelResponse;
+import team.five.evstationbasedrentalsystem.dto.response.ModelAvailabilityResponse;
 import team.five.evstationbasedrentalsystem.service.ModelService;
 
 import java.util.List;
@@ -112,5 +113,18 @@ public class ModelController {
             @Parameter(description = "ID of the station to check", required = true)
             @RequestParam Long station) {
         return ResponseEntity.ok(modelService.checkAvailability(model, station));
+    }
+
+    // Public endpoint to get all models with available vehicles at a specific station
+    @GetMapping("/stations/{stationId}/models/available")
+    @Operation(summary = "Get available models at station", description = "Retrieve all models that have at least one available vehicle at the specified station with available count")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Successfully retrieved available models with count"),
+            @ApiResponse(responseCode = "404", description = "Station not found")
+    })
+    public ResponseEntity<List<ModelAvailabilityResponse>> getAvailableModelsAtStation(
+            @Parameter(description = "ID of the station to check for available models", required = true)
+            @PathVariable Long stationId) {
+        return ResponseEntity.ok(modelService.getAvailableModelsAtStation(stationId));
     }
 }
