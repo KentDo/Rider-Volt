@@ -6,6 +6,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import team.five.evstationbasedrentalsystem.entity.Vehicle;
 import team.five.evstationbasedrentalsystem.enums.VehicleStatus;
+import team.five.evstationbasedrentalsystem.repository.projection.StationModelAvailabilityView;
 
 import java.util.List;
 import java.util.Optional;
@@ -29,4 +30,21 @@ public interface VehicleRepository extends JpaRepository<Vehicle, Long> {
     Vehicle findByStationIdAndModelIdAndStatus(@Param("stationId") Long stationId, @Param("modelId") Long modelId, @Param("status") String status);
 
     // JPA method to get vehicles by station and status for staff
+
+    @Query("""
+            SELECT v.model.id AS modelId,
+                   v.model.name AS modelName,
+                   v.model.pricePerDay AS pricePerDay,
+                   v.model.photoUrl AS photoUrl,
+                   COUNT(v) AS availableCount
+            FROM Vehicle v
+            WHERE v.station.id = :stationId
+              AND v.status = :status
+            GROUP BY v.model.id, v.model.name, v.model.pricePerDay, v.model.photoUrl
+            ORDER BY v.model.name
+            """)
+    List<StationModelAvailabilityView> findModelAvailabilityByStation(
+            @Param("stationId") Long stationId,
+            @Param("status") VehicleStatus status
+    );
 }

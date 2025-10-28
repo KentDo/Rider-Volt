@@ -12,8 +12,10 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import team.five.evstationbasedrentalsystem.dto.request.StationRequest;
 import team.five.evstationbasedrentalsystem.dto.response.StationResponse;
+import team.five.evstationbasedrentalsystem.dto.response.vehicle.StationModelAvailabilityResponse;
 import team.five.evstationbasedrentalsystem.entity.Station;
 import team.five.evstationbasedrentalsystem.service.StationService;
+import team.five.evstationbasedrentalsystem.service.VehicleService;
 
 import java.util.List;
 import java.util.Optional;
@@ -25,6 +27,9 @@ public class StationController {
 
     @Autowired
     private StationService stationService;
+
+    @Autowired
+    private VehicleService vehicleService;
 
     @GetMapping("/stations")
     @Operation(summary = "Get all stations", description = "Retrieve all stations in the system")
@@ -48,6 +53,19 @@ public class StationController {
         Optional<StationResponse> station = stationService.getStationById(id);
         return station.map(ResponseEntity::ok)
                      .orElse(ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/stations/{id}/models/availability")
+    @Operation(summary = "Get station model availability", description = "List models at a station together with the number of available vehicles for each model")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Successfully retrieved model availability"),
+            @ApiResponse(responseCode = "404", description = "Station not found")
+    })
+    public ResponseEntity<List<StationModelAvailabilityResponse>> getStationModelAvailability(
+            @Parameter(description = "ID of the station to check availability for", required = true)
+            @PathVariable Long id) {
+        List<StationModelAvailabilityResponse> availability = vehicleService.getModelAvailabilityByStation(id);
+        return ResponseEntity.ok(availability);
     }
 
     // Admin endpoints

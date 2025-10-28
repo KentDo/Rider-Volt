@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import team.five.evstationbasedrentalsystem.dto.request.vehicle.VehicleCreateRequest;
 import team.five.evstationbasedrentalsystem.dto.request.vehicle.VehicleUpdateRequest;
 import team.five.evstationbasedrentalsystem.dto.response.VehicleResponse;
+import team.five.evstationbasedrentalsystem.dto.response.vehicle.StationModelAvailabilityResponse;
 import team.five.evstationbasedrentalsystem.entity.Account;
 import team.five.evstationbasedrentalsystem.entity.Model;
 import team.five.evstationbasedrentalsystem.entity.Vehicle;
@@ -120,6 +121,16 @@ public class VehicleService {
         return vehicleRepository.findAll().stream()
             .map(VehicleResponse::new)
             .collect(Collectors.toList());
+    }
+
+    public List<StationModelAvailabilityResponse> getModelAvailabilityByStation(Long stationId) {
+        stationRepository.findById(stationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Station not found with id: " + stationId));
+
+        return vehicleRepository.findModelAvailabilityByStation(stationId, VehicleStatus.AVAILABLE)
+                .stream()
+                .map(StationModelAvailabilityResponse::new)
+                .collect(Collectors.toList());
     }
 
     public Optional<VehicleResponse> getVehicleById(Long vehicleId) {
