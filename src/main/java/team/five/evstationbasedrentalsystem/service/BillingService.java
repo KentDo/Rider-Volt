@@ -190,7 +190,7 @@ public class BillingService {
      * - If penaltyCost > 0: set penalty and keep status as RENTING (waiting for renter penalty payment)
      */
     @jakarta.transaction.Transactional
-    public StaffBillingResponse inspectReturnForStaff(Long billingId, Long staffId, String finalImage, Double penaltyCost) {
+    public StaffBillingResponse inspectReturnForStaff(Long billingId, Long staffId, String finalImage, Double penaltyCost, String note) {
         Account staffAccount = accountRepository.findById(staffId)
                 .orElseThrow(() -> new ResourceNotFoundException("Staff not found with id: " + staffId));
 
@@ -216,9 +216,11 @@ public class BillingService {
         billing.setFinalImage(finalImage);
         if (penaltyCost != null && penaltyCost > 0d) {
             billing.setPenaltyCost(penaltyCost);
+            billing.setNote(note);
             // keep status as RENTING to indicate pending penalty payment
         } else {
             billing.setPenaltyCost(0d);
+            billing.setNote(null);
             billing.setStatus(BillingStatus.DONE);
             // Vehicle becomes AVAILABLE again
             Vehicle v = billing.getVehicle();

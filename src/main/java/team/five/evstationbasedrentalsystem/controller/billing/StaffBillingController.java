@@ -145,10 +145,9 @@ public class StaffBillingController {
                 billingId,
                 principal.getId(),
                 request.getFinalImage(),
-                request.getPenaltyCost()
+                request.getPenaltyCost(),
+                request.getNote()
         );
-        // Echo note back (not persisted) so FE can show renter
-        resp.setNote(request.getNote());
         return ResponseEntity.ok(resp);
     }
 
