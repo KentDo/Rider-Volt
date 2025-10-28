@@ -6,6 +6,7 @@ import team.five.evstationbasedrentalsystem.entity.Billing;
 import team.five.evstationbasedrentalsystem.enums.BillingStatus;
 
 import java.time.Instant;
+import java.time.LocalDate;
 
 @Data
 @NoArgsConstructor
@@ -18,13 +19,15 @@ public class StaffBillingResponse {
     private String vehicleModel;
     private Integer rentedDay;
     private Instant bookingTime;
-    private Instant startTime;
-    private Instant endTime;
+    private LocalDate plannedStartDate;
+    private LocalDate plannedEndDate;
+    private Instant actualPickupAt;
+    private Instant actualReturnAt;
     private String preImage;
     private String finalImage;
     private BillingStatus status;
     private Double penaltyCost;
-    private String note; // optional message sent to renter, not persisted
+    private String note;
 
     public StaffBillingResponse(Billing billing) {
         this.id = billing.getId();
@@ -35,11 +38,14 @@ public class StaffBillingResponse {
         this.vehicleModel = billing.getVehicle().getModel().getName();
         this.rentedDay = billing.getRentedDay();
         this.bookingTime = billing.getBookingTime();
-        this.startTime = billing.getStartDay();
-        this.endTime = billing.getEndDay();
+        this.plannedStartDate = billing.getPlannedStartDate();
+        this.plannedEndDate = billing.getPlannedEndDate();
+        this.actualPickupAt = billing.getActualPickupAt();
+        this.actualReturnAt = billing.getActualReturnAt();
         this.preImage = billing.getPreImage();
         this.finalImage = billing.getFinalImage();
         this.status = billing.getStatus();
         this.penaltyCost = billing.getPenaltyCost();
+        this.note = billing.getNote();
     }
 }

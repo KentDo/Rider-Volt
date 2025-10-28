@@ -51,8 +51,9 @@ public class RenterBillingService {
         }
 
         // Validate request times
-        if (request.getStartDay() == null || request.getEndDay() == null || request.getEndDay().isBefore(request.getStartDay())) {
-            throw new IllegalArgumentException("Invalid startDay/endDay");
+        if (request.getPlannedStartDate() == null || request.getPlannedEndDate() == null
+                || !request.getPlannedEndDate().isAfter(request.getPlannedStartDate())) {
+            throw new IllegalArgumentException("Invalid planned start/end date");
         }
 
         // Use existing repository method that returns List and take the first element safely
@@ -71,7 +72,7 @@ public class RenterBillingService {
 
 
 
-        long rentedDays = ChronoUnit.DAYS.between(request.getStartDay(), request.getEndDay()) + 1;
+        long rentedDays = ChronoUnit.DAYS.between(request.getPlannedStartDate(), request.getPlannedEndDate());
         if (rentedDays < 1) rentedDays = 1;
 
         BigDecimal pricePerDay = vehicle.getModel().getPricePerDay();
@@ -83,8 +84,10 @@ public class RenterBillingService {
         billing.setVehicle(vehicle);
         billing.setRentedDay((int) rentedDays);
         billing.setBookingTime(Instant.now());
-        billing.setStartDay(request.getStartDay());
-        billing.setEndDay(request.getEndDay());
+        billing.setPlannedStartDate(request.getPlannedStartDate());
+        billing.setPlannedEndDate(request.getPlannedEndDate());
+        billing.setActualPickupAt(null);
+        billing.setActualReturnAt(null);
         billing.setStatus(BillingStatus.WAITING);
         billing.setTotalPrice(totalPrice);
         billing.setPreImage("");

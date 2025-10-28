@@ -2,7 +2,7 @@ package team.five.evstationbasedrentalsystem.dto.request.billing;
 
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
-import java.time.Instant;
+import java.time.LocalDate;
 
 @Data
 public class CreateBillingRequest {
@@ -13,12 +13,8 @@ public class CreateBillingRequest {
     private Long stationId;
 
     @NotNull
-    private Instant startDay;
+    private LocalDate plannedStartDate;
 
     @NotNull
-    private Instant endDay;
-
-
-
-
+    private LocalDate plannedEndDate;
 }

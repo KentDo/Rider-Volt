@@ -11,6 +11,7 @@ import org.hibernate.annotations.OnDeleteAction;
 import team.five.evstationbasedrentalsystem.enums.BillingStatus;
 
 import java.time.Instant;
+import java.time.LocalDate;
 
 @Getter
 @Setter
@@ -44,16 +45,27 @@ public class Billing {
     @ColumnDefault("now()")
     private Instant bookingTime;
 
-    @NotNull
-    private Instant startDay;
-
     private Double totalPrice;
 
     @NotNull
-    private Instant endDay;
+    @Column(name = "planned_start_date", nullable = false)
+    private LocalDate plannedStartDate;
+
+    @NotNull
+    @Column(name = "planned_end_date", nullable = false)
+    private LocalDate plannedEndDate;
+
+    @Column(name = "actual_pickup_at")
+    private Instant actualPickupAt;
+
+    @Column(name = "actual_return_at")
+    private Instant actualReturnAt;
 
     private String preImage;
     private String finalImage;
+
+    @Column(name = "note")
+    private String note;
 
     @NotNull
     @Enumerated(EnumType.STRING)

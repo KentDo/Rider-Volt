@@ -15,6 +15,8 @@ import team.five.evstationbasedrentalsystem.repository.AccountRepository;
 import team.five.evstationbasedrentalsystem.repository.BillingRepository;
 import team.five.evstationbasedrentalsystem.repository.VehicleRepository;
 
+import java.time.Instant;
+
 @Service
 @RequiredArgsConstructor
 public class BillingService {
@@ -88,6 +90,9 @@ public class BillingService {
 
         // Update the final-image
         billing.setFinalImage(finalImage);
+        if (billing.getActualReturnAt() == null) {
+            billing.setActualReturnAt(Instant.now());
+        }
         Billing updatedBilling = billingRepository.save(billing);
         return new StaffBillingResponse(updatedBilling);
     }
@@ -151,6 +156,9 @@ public class BillingService {
             billing.setPreImage(preImage);
         }
         billing.setStatus(BillingStatus.RENTING);
+        if (billing.getActualPickupAt() == null) {
+            billing.setActualPickupAt(Instant.now());
+        }
         Vehicle v = billing.getVehicle();
         v.setStatus(VehicleStatus.RENTED);
         vehicleRepository.save(v);
@@ -242,13 +250,30 @@ public class BillingService {
             throw new ResourceNotFoundException("Billing not found in staff's station");
         }
 
-        if (billing.getStatus() != BillingStatus.RENTING || billing.getPenaltyCost() == null || billing.getPenaltyCost() <= 0d) {
+        if (billing.getStatus() != BillingStatus.RENTING) {
             throw new org.springframework.web.server.ResponseStatusException(
                     org.springframework.http.HttpStatus.CONFLICT,
-                    "Billing must be RENTING with a positive penalty to approve penalty payment"
+                    "Billing must be RENTING to approve penalty payment"
             );
         }
+        if (billing.getPenaltyCost() == null || billing.getPenaltyCost() <= 0d) {
+            // No penalty, finalize immediately
+            billing.setPenaltyCost(0d);
+            billing.setStatus(BillingStatus.DONE);
+            if (billing.getActualReturnAt() == null) {
+                billing.setActualReturnAt(Instant.now());
+            }
+            Vehicle v = billing.getVehicle();
+            v.setStatus(VehicleStatus.AVAILABLE);
+            vehicleRepository.save(v);
+            Billing saved = billingRepository.save(billing);
+            return new StaffBillingResponse(saved);
+        }
 
+        // Penalty present and (per pre-condition) renter has paid it
+        if (billing.getActualReturnAt() == null) {
+            billing.setActualReturnAt(Instant.now());
+        }
         billing.setStatus(BillingStatus.DONE);
         Vehicle v = billing.getVehicle();
         v.setStatus(VehicleStatus.AVAILABLE);
@@ -322,6 +347,9 @@ public class BillingService {
         // Cập nhật preImage và status
         billing.setPreImage(preImage);
         billing.setStatus(BillingStatus.RENTING);
+        if (billing.getActualPickupAt() == null) {
+            billing.setActualPickupAt(Instant.now());
+        }
 
         // Cập nhật status của vehicle
         Vehicle vehicle = billing.getVehicle();

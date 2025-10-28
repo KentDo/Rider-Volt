@@ -159,8 +159,15 @@ public class PayOSPaymentService {
         }
         try {
             int days = billing.getRentedDay() != null ? billing.getRentedDay() : 0;
-            if (days <= 0 && billing.getStartDay() != null && billing.getEndDay() != null) {
-                long d = java.time.temporal.ChronoUnit.DAYS.between(billing.getStartDay(), billing.getEndDay()) + 1;
+            if (days <= 0 && billing.getActualPickupAt() != null && billing.getActualReturnAt() != null) {
+                long d = java.time.temporal.ChronoUnit.DAYS.between(
+                        billing.getActualPickupAt().atZone(java.time.ZoneOffset.UTC).toLocalDate(),
+                        billing.getActualReturnAt().atZone(java.time.ZoneOffset.UTC).toLocalDate()
+                );
+                days = (int) Math.max(1, d);
+            }
+            if (days <= 0 && billing.getPlannedStartDate() != null && billing.getPlannedEndDate() != null) {
+                long d = java.time.temporal.ChronoUnit.DAYS.between(billing.getPlannedStartDate(), billing.getPlannedEndDate());
                 days = (int) Math.max(1, d);
             }
             var model = billing.getVehicle().getModel();
