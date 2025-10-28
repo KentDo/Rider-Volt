@@ -36,11 +36,12 @@ public interface VehicleRepository extends JpaRepository<Vehicle, Long> {
                    v.model.name AS modelName,
                    v.model.pricePerDay AS pricePerDay,
                    v.model.photoUrl AS photoUrl,
+                   v.model.type AS modelType,
                    COUNT(v) AS availableCount
             FROM Vehicle v
             WHERE v.station.id = :stationId
               AND v.status = :status
-            GROUP BY v.model.id, v.model.name, v.model.pricePerDay, v.model.photoUrl
+            GROUP BY v.model.id, v.model.name, v.model.pricePerDay, v.model.photoUrl, v.model.type
             ORDER BY v.model.name
             """)
     List<StationModelAvailabilityView> findModelAvailabilityByStation(
