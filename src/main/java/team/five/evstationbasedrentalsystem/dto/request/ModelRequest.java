@@ -14,6 +14,7 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ModelRequest {
+
     @NotBlank(message = "Model name is required")
     private String name;
 
@@ -24,6 +25,6 @@ public class ModelRequest {
     @NotBlank(message = "Photo URL is required")
     private String photoUrl;
 
-    @NotBlank(message = "Vehicle type is required")
+    @NotNull(message = "Vehicle type is required")
     private ModelType type;
 }
