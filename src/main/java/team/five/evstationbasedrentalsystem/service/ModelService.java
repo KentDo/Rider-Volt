@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import team.five.evstationbasedrentalsystem.dto.request.ModelRequest;
 import team.five.evstationbasedrentalsystem.dto.response.ModelResponse;
+import team.five.evstationbasedrentalsystem.dto.response.ModelAvailabilityResponse;
 import team.five.evstationbasedrentalsystem.entity.Model;
 import team.five.evstationbasedrentalsystem.entity.Vehicle;
 import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
@@ -74,6 +75,26 @@ public class ModelService {
         // Check if any of the available vehicles match the requested model
         return availableVehicles.stream()
                 .anyMatch(vehicle -> vehicle.getModel().getId().equals(modelId));
+    }
+
+    public List<ModelAvailabilityResponse> getAvailableModelsAtStation(Long stationId) {
+        // Verify that station exists
+        if (!stationRepository.existsById(stationId)) {
+            throw new ResourceNotFoundException("Station not found with id: " + stationId);
+        }
+
+        // Reuse existing repository method to get models with available vehicles at the station
+        return vehicleRepository.findModelAvailabilityByStation(stationId, team.five.evstationbasedrentalsystem.enums.VehicleStatus.AVAILABLE)
+                .stream()
+                .map(view -> ModelAvailabilityResponse.builder()
+                        .id(view.getModelId())
+                        .name(view.getModelName())
+                        .pricePerDay(view.getPricePerDay())
+                        .photoUrl(view.getPhotoUrl())
+                        .type(view.getModelType())
+                        .availableCount(view.getAvailableCount())
+                        .build())
+                .collect(Collectors.toList());
     }
 
     private void updateModelFromRequest(Model model, ModelRequest request) {

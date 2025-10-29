@@ -129,10 +129,10 @@ public class StaffBillingController {
     @PreAuthorize("hasRole('STAFF')")
     @Operation(
         summary = "Inspect returned vehicle",
-        description = "Staff inspects return. If penaltyCost > 0, keep status RENTING and notify renter to pay penalty; if 0, set DONE."
+        description = "Staff inspects return. Always sets billing status to DONE and vehicle status to MAINTENANCE regardless of penalty amount."
     )
     @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "Inspection recorded; status updated accordingly"),
+        @ApiResponse(responseCode = "200", description = "Inspection recorded; billing status set to DONE and vehicle to MAINTENANCE"),
         @ApiResponse(responseCode = "409", description = "Invalid state - only RENTING can be inspected"),
         @ApiResponse(responseCode = "404", description = "Billing not found in staff's station")
     })
