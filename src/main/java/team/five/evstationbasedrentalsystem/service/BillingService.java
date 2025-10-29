@@ -214,19 +214,14 @@ public class BillingService {
         }
 
         billing.setFinalImage(finalImage);
-        if (penaltyCost != null && penaltyCost > 0d) {
-            billing.setPenaltyCost(penaltyCost);
-            billing.setNote(note);
-            // keep status as RENTING to indicate pending penalty payment
-        } else {
-            billing.setPenaltyCost(0d);
-            billing.setNote(null);
-            billing.setStatus(BillingStatus.DONE);
-            // Vehicle becomes AVAILABLE again
-            Vehicle v = billing.getVehicle();
-            v.setStatus(VehicleStatus.AVAILABLE);
-            vehicleRepository.save(v);
-        }
+        billing.setPenaltyCost(penaltyCost != null ? penaltyCost : 0d);
+        billing.setNote(note);
+        billing.setStatus(BillingStatus.DONE);
+
+        // Vehicle always goes to MAINTENANCE status after inspection
+        Vehicle v = billing.getVehicle();
+        v.setStatus(VehicleStatus.MAINTENANCE);
+        vehicleRepository.save(v);
 
         Billing saved = billingRepository.save(billing);
         return new StaffBillingResponse(saved);
