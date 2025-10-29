@@ -3,6 +3,7 @@ package team.five.evstationbasedrentalsystem.dto.response.billing;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import team.five.evstationbasedrentalsystem.entity.Billing;
+import team.five.evstationbasedrentalsystem.entity.Station;
 import team.five.evstationbasedrentalsystem.enums.BillingStatus;
 
 import java.time.Instant;
@@ -17,6 +18,8 @@ public class StaffBillingResponse {
     private String renterEmail;
     private Long vehicleId;
     private String vehicleModel;
+    private Long stationId;
+    private String stationName;
     private Integer rentedDay;
     private Instant bookingTime;
     private LocalDate plannedStartDate;
@@ -36,6 +39,11 @@ public class StaffBillingResponse {
         this.renterEmail = billing.getRenter().getEmail();
         this.vehicleId = billing.getVehicle().getId();
         this.vehicleModel = billing.getVehicle().getModel().getName();
+        Station station = billing.getVehicle().getStation();
+        if (station != null) {
+            this.stationId = station.getId();
+            this.stationName = station.getName();
+        }
         this.rentedDay = billing.getRentedDay();
         this.bookingTime = billing.getBookingTime();
         this.plannedStartDate = billing.getPlannedStartDate();

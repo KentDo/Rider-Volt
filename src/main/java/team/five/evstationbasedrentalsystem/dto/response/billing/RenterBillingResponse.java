@@ -4,6 +4,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import team.five.evstationbasedrentalsystem.entity.Billing;
 import team.five.evstationbasedrentalsystem.enums.BillingStatus;
+import team.five.evstationbasedrentalsystem.entity.Station;
 import java.time.Instant;
 import java.time.LocalDate;
 
@@ -14,6 +15,8 @@ public class RenterBillingResponse {
     private String renterName;
     private String vehicleCode;
     private String vehicleModel;
+    private Long stationId;
+    private String stationName;
     private Integer rentedDay;
     private Instant bookingTime;
     private LocalDate plannedStartDate;
@@ -31,6 +34,11 @@ public class RenterBillingResponse {
         this.renterName = billing.getRenter().getName();
         this.vehicleCode = billing.getVehicle().getCode();
         this.vehicleModel = billing.getVehicle().getModel().getName();
+        Station station = billing.getVehicle().getStation();
+        if (station != null) {
+            this.stationId = station.getId();
+            this.stationName = station.getName();
+        }
         this.rentedDay = billing.getRentedDay();
         this.bookingTime = billing.getBookingTime();
         this.plannedStartDate = billing.getPlannedStartDate();
