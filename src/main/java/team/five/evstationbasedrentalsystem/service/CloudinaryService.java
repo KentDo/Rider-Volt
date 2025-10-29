@@ -22,7 +22,12 @@ public class CloudinaryService {
     public AvatarUploadResult uploadAvatar(MultipartFile file, Long userId) {
         try {
             Map<String, Object> options = buildUploadOptions(userId);
-            Map<String, Object> uploadResult = cloudinary.uploader().upload(file.getBytes(), options);
+
+            // ✅ ép kiểu kết quả trả về của Cloudinary thành Map<String, Object>
+            @SuppressWarnings("unchecked")
+            Map<String, Object> uploadResult =
+                    (Map<String, Object>) cloudinary.uploader().upload(file.getBytes(), options);
+
             Object secureUrl = uploadResult.get("secure_url");
             Object publicId = uploadResult.get("public_id");
 
@@ -40,7 +45,8 @@ public class CloudinaryService {
             return;
         }
         try {
-            cloudinary.uploader().destroy(publicId, Map.of());
+            // ✅ ép kiểu rõ ràng để tránh warning unchecked
+            cloudinary.uploader().destroy(publicId, Map.<String, Object>of());
         } catch (IOException e) {
             throw new RuntimeException("Cloudinary delete failed", e);
         }
