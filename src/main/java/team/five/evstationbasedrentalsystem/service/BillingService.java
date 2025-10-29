@@ -216,6 +216,9 @@ public class BillingService {
         billing.setFinalImage(finalImage);
         billing.setPenaltyCost(penaltyCost != null ? penaltyCost : 0d);
         billing.setNote(note);
+        if (billing.getActualReturnAt() == null) {
+            billing.setActualReturnAt(Instant.now());
+        }
         billing.setStatus(BillingStatus.DONE);
 
         // Vehicle always goes to MAINTENANCE status after inspection
@@ -261,8 +264,10 @@ public class BillingService {
                 billing.setActualReturnAt(Instant.now());
             }
             Vehicle v = billing.getVehicle();
-            v.setStatus(VehicleStatus.AVAILABLE);
-            vehicleRepository.save(v);
+            if (v != null) {
+                v.setStatus(VehicleStatus.MAINTENANCE);
+                vehicleRepository.save(v);
+            }
             Billing saved = billingRepository.save(billing);
             return new StaffBillingResponse(saved);
         }
@@ -273,8 +278,10 @@ public class BillingService {
         }
         billing.setStatus(BillingStatus.DONE);
         Vehicle v = billing.getVehicle();
-        v.setStatus(VehicleStatus.AVAILABLE);
-        vehicleRepository.save(v);
+        if (v != null) {
+            v.setStatus(VehicleStatus.MAINTENANCE);
+            vehicleRepository.save(v);
+        }
         Billing saved = billingRepository.save(billing);
         return new StaffBillingResponse(saved);
     }
