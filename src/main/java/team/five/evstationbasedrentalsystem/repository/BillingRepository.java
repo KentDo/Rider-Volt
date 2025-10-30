@@ -95,5 +95,31 @@ public interface BillingRepository extends JpaRepository<Billing, Long> {
         @Param("phone") String phone,
         @Param("stationId") Long stationId
     );
+    @SuppressWarnings("SqlResolve")
+    @Query("""
+    SELECT COUNT(b)
+    FROM Billing b
+    WHERE b.vehicle.station = :station
+      AND b.bookingTime > :startDate
+      AND b.status IN (team.five.evstationbasedrentalsystem.enums.BillingStatus.DONE,
+                             team.five.evstationbasedrentalsystem.enums.BillingStatus.PAYED)
+""")
+    long countRecentBookings(@Param("station") Station station,
+                             @Param("startDate") Instant startDate);
+    // ✅ Đếm số lượt thuê theo từng giờ trong ngày (phục vụ AI Forecast)
+    @Query(value = """
+    SELECT EXTRACT(HOUR FROM (b.start_day AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Ho_Chi_Minh')) AS rental_hour,
+           COUNT(b.id) AS booking_count
+    
+    FROM billings b
+    WHERE b.start_day >= :startDate
+      AND b.status IN ('PAYED', 'DONE')
+    GROUP BY rental_hour
+    ORDER BY rental_hour
+""", nativeQuery = true)
+    List<Object[]> countBookingsByHour(@Param("startDate") Instant startDate);
+
+
+
 
 }

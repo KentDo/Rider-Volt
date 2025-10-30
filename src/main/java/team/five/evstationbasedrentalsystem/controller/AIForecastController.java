@@ -30,4 +30,5 @@ public class AIForecastController {
     public ResponseEntity<AIForecastResponse.PeakHourAnalysis> getPeakHourAnalysis() {
         return ResponseEntity.ok(aiForecastService.analyzePeakHours());
     }
+
 }

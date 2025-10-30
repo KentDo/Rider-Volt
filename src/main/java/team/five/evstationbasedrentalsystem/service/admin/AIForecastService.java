@@ -11,9 +11,7 @@ import team.five.evstationbasedrentalsystem.repository.VehicleRepository;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import java.util.*;
 
 /**
  * AI-driven forecast service for demand prediction and fleet optimization
@@ -40,7 +38,8 @@ public class AIForecastService {
         Instant thirtyDaysAgo = Instant.now().minus(30, ChronoUnit.DAYS);
 
         for (Station s : stations) {
-            long totalBookings = bookingRepository.countByVehicle_StationAndStartDayAfter(s, thirtyDaysAgo);
+            long totalBookings = bookingRepository.countRecentBookings(s, thirtyDaysAgo);
+
 
             // Giả định: trung bình tăng 10% nhu cầu nếu số lượt thuê > 50
             double predictedIncrease = totalBookings > 50 ? 20.0 : 8.0;
@@ -71,14 +70,49 @@ public class AIForecastService {
                 .build();
     }
     public AIForecastResponse.PeakHourAnalysis analyzePeakHours() {
-        // Trong phiên bản thật, bạn có thể query từ bảng billings theo giờ startDay.
-        // Hiện tại dùng dữ liệu tạm.
+        Instant thirtyDaysAgo = Instant.now().minus(30, ChronoUnit.DAYS);
+        List<Object[]> results = bookingRepository.countBookingsByHour(thirtyDaysAgo);
+
+        Map<Integer, Long> hourCounts = new LinkedHashMap<>();
+        for (Object[] row : results) {
+            Integer hour = ((Number) row[0]).intValue();
+            Long count = ((Number) row[1]).longValue();
+            hourCounts.put(hour, count);
+        }
+
+        if (hourCounts.isEmpty()) {
+            return AIForecastResponse.PeakHourAnalysis.builder()
+                    .peakHours(List.of())
+                    .lowDemandHours(List.of())
+                    .redistributionSuggestion("Không có dữ liệu trong 30 ngày qua để phân tích giờ cao điểm.")
+                    .build();
+        }
+
+        // Top 3 giờ cao điểm
+        List<String> peakHours = hourCounts.entrySet().stream()
+                .sorted(Map.Entry.<Integer, Long>comparingByValue().reversed())
+                .limit(3)
+                .map(e -> String.format("%02d:00-%02d:00", e.getKey(), e.getKey() + 1))
+                .toList();
+
+        // Top 3 giờ thấp điểm
+        List<String> lowDemandHours = hourCounts.entrySet().stream()
+                .sorted(Map.Entry.<Integer, Long>comparingByValue())
+                .limit(3)
+                .map(e -> String.format("%02d:00-%02d:00", e.getKey(), e.getKey() + 1))
+                .toList();
+
         return AIForecastResponse.PeakHourAnalysis.builder()
-                .peakHours(Arrays.asList("08:00-10:00", "12:00-14:00", "17:00-19:00"))
-                .lowDemandHours(Arrays.asList("00:00-06:00", "21:00-23:00"))
-                .redistributionSuggestion("Di chuyển 2-3 xe từ khu vực ít nhu cầu sang trạm trung tâm trong giờ cao điểm.")
+                .peakHours(peakHours)
+                .lowDemandHours(lowDemandHours)
+                .redistributionSuggestion(
+                        "Tăng số lượng xe sẵn có trong các khung " + String.join(", ", peakHours) +
+                                " và giảm bảo trì trong các khung " + String.join(", ", lowDemandHours)
+                )
                 .build();
     }
+
+
 
 }
 
