@@ -97,11 +97,12 @@ public class VehicleService {
     // ✅ DELETE (soft delete)
     @Transactional
     public void deleteVehicle(Long vehicleId) {
-        Vehicle vehicle = vehicleRepository.findById(vehicleId)
-                .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found with id: " + vehicleId));
-
-        vehicleRepository.save(vehicle);
+        if (!vehicleRepository.existsById(vehicleId)) {
+            throw new ResourceNotFoundException("Vehicle not found with id: " + vehicleId);
+        }
+        vehicleRepository.deleteById(vehicleId);
     }
+
 
     // ✅ UPDATE STATUS (Admin / Staff)
     @Transactional
