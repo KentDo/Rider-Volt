@@ -18,7 +18,7 @@ import java.util.List;
 @Repository
 public interface BillingRepository extends JpaRepository<Billing, Long> {
 
-    long countByVehicle_StationAndStartDayAfter(Station station, Instant startDay);
+    long countByVehicle_StationAndBookingTimeAfter(Station station, Instant bookingTime);
 
     // ✅ 1. Lấy danh sách bill theo renter
     List<Billing> findByRenterId(Long renterId);

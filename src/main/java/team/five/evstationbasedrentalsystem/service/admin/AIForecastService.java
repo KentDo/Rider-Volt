@@ -40,7 +40,7 @@ public class AIForecastService {
         Instant thirtyDaysAgo = Instant.now().minus(30, ChronoUnit.DAYS);
 
         for (Station s : stations) {
-            long totalBookings = bookingRepository.countByVehicle_StationAndStartDayAfter(s, thirtyDaysAgo);
+            long totalBookings = bookingRepository.countByVehicle_StationAndBookingTimeAfter(s, thirtyDaysAgo);
 
             // Giả định: trung bình tăng 10% nhu cầu nếu số lượt thuê > 50
             double predictedIncrease = totalBookings > 50 ? 20.0 : 8.0;
@@ -71,7 +71,7 @@ public class AIForecastService {
                 .build();
     }
     public AIForecastResponse.PeakHourAnalysis analyzePeakHours() {
-        // Trong phiên bản thật, bạn có thể query từ bảng billings theo giờ startDay.
+        // Trong phiên bản thật, bạn có thể query từ bảng billings theo giờ bookingTime.
         // Hiện tại dùng dữ liệu tạm.
         return AIForecastResponse.PeakHourAnalysis.builder()
                 .peakHours(Arrays.asList("08:00-10:00", "12:00-14:00", "17:00-19:00"))
