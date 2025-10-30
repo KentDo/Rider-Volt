@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import team.five.evstationbasedrentalsystem.entity.Billing;
+import team.five.evstationbasedrentalsystem.entity.Station;
 import team.five.evstationbasedrentalsystem.enums.BillingStatus;
 
 import java.math.BigDecimal;
@@ -16,6 +17,8 @@ import java.util.List;
 
 @Repository
 public interface BillingRepository extends JpaRepository<Billing, Long> {
+
+    long countByVehicle_StationAndStartDayAfter(Station station, Instant startDay);
 
     // ✅ 1. Lấy danh sách bill theo renter
     List<Billing> findByRenterId(Long renterId);
@@ -92,7 +95,6 @@ public interface BillingRepository extends JpaRepository<Billing, Long> {
         @Param("phone") String phone,
         @Param("stationId") Long stationId
     );
-
     // ✅ 12a. Tìm tất cả billing theo phone và station của staff (tất cả status)
     @Query("""
         SELECT b FROM Billing b
