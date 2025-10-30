@@ -26,6 +26,9 @@ public class PhoneOtpService {
     private static final int MAX_SEND_PER_HOUR = 5;
     private static final int MAX_ATTEMPTS_PER_OTP = 5;
 
+    public static final String PURPOSE_PHONE_VERIFICATION = "PHONE_VERIFICATION";
+    public static final String PURPOSE_PASSWORD_RESET = "PASSWORD_RESET";
+
     private final AccountRepository accountRepository;
 
     public PhoneOtpService(
@@ -60,9 +63,15 @@ public class PhoneOtpService {
 
     @Transactional
     public void requestOtp(Long accountId, String phoneNumber) {
+        requestOtp(accountId, phoneNumber, PURPOSE_PHONE_VERIFICATION);
+    }
+
+    @Transactional
+    public void requestOtp(Long accountId, String phoneNumber, String purpose) {
         if (!canSend(accountId)) {
             throw new TooManyRequestsException("Too many OTP requests. Please try later.");
         }
+        String effectivePurpose = (purpose == null || purpose.isBlank()) ? PURPOSE_PHONE_VERIFICATION : purpose;
 
         String otp = generateNumericOtp(OTP_LENGTH);
         String otpHash = passwordEncoder.encode(otp);
@@ -77,6 +86,7 @@ public class PhoneOtpService {
         phoneOtp.setExpiresAt(Instant.now().plus(OTP_TTL));
         phoneOtp.setUsed(false);
         phoneOtp.setAttempts(0);
+        phoneOtp.setPurpose(effectivePurpose);
         otpRepository.save(phoneOtp);
 
         String smsText = String.format("Your verification code is %s. It will expire in %d minutes.", otp, OTP_TTL.toMinutes());
@@ -91,7 +101,13 @@ public class PhoneOtpService {
 
     @Transactional
     public boolean verifyOtp(Long accountId, String code) {
-        PhoneOtp otp = otpRepository.findTopByAccountIdAndUsedFalseOrderByCreatedAtDesc(accountId)
+        return verifyOtp(accountId, code, PURPOSE_PHONE_VERIFICATION);
+    }
+
+    @Transactional
+    public boolean verifyOtp(Long accountId, String code, String purpose) {
+        String effectivePurpose = (purpose == null || purpose.isBlank()) ? PURPOSE_PHONE_VERIFICATION : purpose;
+        PhoneOtp otp = otpRepository.findTopByAccountIdAndPurposeAndUsedFalseOrderByCreatedAtDesc(accountId, effectivePurpose)
                 .orElseThrow(() -> new InvalidOtpException("No OTP found"));
 
         if (otp.isUsed()) throw new InvalidOtpException("OTP already used");
@@ -104,11 +120,13 @@ public class PhoneOtpService {
             otp.setUsed(true);
             otpRepository.save(otp);
 
-            // ✅ cập nhật trạng thái phone_verified
-            Account acc = accountRepository.findById(accountId)
-                    .orElseThrow(() -> new RuntimeException("Account not found"));
-            acc.setPhoneVerified(true);
-            accountRepository.save(acc);
+            if (PURPOSE_PHONE_VERIFICATION.equals(effectivePurpose)) {
+                // ✅ cập nhật trạng thái phone_verified
+                Account acc = accountRepository.findById(accountId)
+                        .orElseThrow(() -> new RuntimeException("Account not found"));
+                acc.setPhoneVerified(true);
+                accountRepository.save(acc);
+            }
 
             return true;
         } else {

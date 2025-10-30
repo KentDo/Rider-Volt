@@ -155,7 +155,13 @@ public class BillingService {
 
     /** ✅ Khi xe trả về: set endDay = Instant.now() */
     @Transactional
-    public StaffBillingResponse inspectReturnForStaff(Long billingId, Long staffId, String finalImage, Double penaltyCost) {
+    public StaffBillingResponse inspectReturnForStaff(
+            Long billingId,
+            Long staffId,
+            String finalImage,
+            Double penaltyCost,
+            String note
+    ) {
         Account staffAccount = accountRepository.findById(staffId)
                 .orElseThrow(() -> new ResourceNotFoundException("Staff not found with id: " + staffId));
 
@@ -176,21 +182,21 @@ public class BillingService {
             );
 
         billing.setFinalImage(finalImage);
-        if (penaltyCost != null && penaltyCost > 0d) {
-            billing.setPenaltyCost(penaltyCost);
-        } else {
-            billing.setPenaltyCost(0d);
-            billing.setStatus(BillingStatus.DONE);
-            // ✅ Ghi nhận thời điểm kết thúc thuê
-            billing.setEndDay(Instant.now());
-            Vehicle v = billing.getVehicle();
-            v.setStatus(VehicleStatus.AVAILABLE);
-            vehicleRepository.save(v);
-        }
+        billing.setPenaltyCost(penaltyCost != null ? penaltyCost : 0d);
+        billing.setNote(note);
+
+        billing.setStatus(BillingStatus.DONE);
+        billing.setActualReturnAt(Instant.now());
+        billing.setEndDay(Instant.now());
+
+        Vehicle v = billing.getVehicle();
+        v.setStatus(VehicleStatus.MAINTENANCE);
+        vehicleRepository.save(v);
 
         Billing saved = billingRepository.save(billing);
         return new StaffBillingResponse(saved);
     }
+
 
     /** ✅ Khi khách trả phạt xong: cũng set endDay = Instant.now() */
     @Transactional
@@ -225,4 +231,27 @@ public class BillingService {
         Billing saved = billingRepository.save(billing);
         return new StaffBillingResponse(saved);
     }
+
+    public List<StaffBillingResponse> getBillingsByPhoneForStaff(String phone, Long staffId) {
+        Account staffAccount = accountRepository.findById(staffId)
+                .orElseThrow(() -> new ResourceNotFoundException("Staff not found with id: " + staffId));
+        Station station = staffAccount.getStation();
+        if (station == null)
+            throw new ResourceNotFoundException("Staff not assigned to any station");
+
+        List<Billing> billings = billingRepository.findByRenterPhoneAndStation(phone, station.getId());
+        return billings.stream().map(StaffBillingResponse::new).toList();
+    }
+
+    public List<StaffBillingResponse> getBillingsByEmailForStaff(String email, Long staffId) {
+        Account staffAccount = accountRepository.findById(staffId)
+                .orElseThrow(() -> new ResourceNotFoundException("Staff not found with id: " + staffId));
+        Station station = staffAccount.getStation();
+        if (station == null)
+            throw new ResourceNotFoundException("Staff not assigned to any station");
+
+        List<Billing> billings = billingRepository.findByRenterEmailAndStation(email, station.getId());
+        return billings.stream().map(StaffBillingResponse::new).toList();
+    }
+
 }

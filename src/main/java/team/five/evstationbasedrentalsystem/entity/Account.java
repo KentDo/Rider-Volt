@@ -1,6 +1,5 @@
 package team.five.evstationbasedrentalsystem.entity;
 
-import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
@@ -9,9 +8,9 @@ import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicInsert;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.ColumnTransformer;
 import team.five.evstationbasedrentalsystem.enums.AccountRole;
 import team.five.evstationbasedrentalsystem.enums.AccountStatus;
-
 import java.util.LinkedHashSet;
 import java.util.Set;
 
@@ -60,11 +59,13 @@ public class Account {
     // ENUMS
     // =========================
     @Enumerated(EnumType.STRING)
+    @ColumnTransformer(write = "?::accounts_role")
     @Column(nullable = false, columnDefinition = "accounts_role")
     @ColumnDefault("'RENTER'::accounts_role")
     private AccountRole role = AccountRole.RENTER;
 
     @Enumerated(EnumType.STRING)
+    @ColumnTransformer(write = "?::accounts_status")
     @Column(nullable = false, columnDefinition = "accounts_status")
     @ColumnDefault("'INACTIVE'::accounts_status")
     private AccountStatus status = AccountStatus.INACTIVE;
@@ -90,3 +91,10 @@ public class Account {
     @JsonIgnoreProperties({"staff", "vehicles"})
     private Station station;
 }
+
+
+
+
+
+
+

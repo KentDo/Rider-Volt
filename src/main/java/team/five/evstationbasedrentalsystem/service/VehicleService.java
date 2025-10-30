@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import team.five.evstationbasedrentalsystem.dto.request.vehicle.VehicleCreateRequest;
 import team.five.evstationbasedrentalsystem.dto.request.vehicle.VehicleUpdateRequest;
 import team.five.evstationbasedrentalsystem.dto.response.VehicleResponse;
+import team.five.evstationbasedrentalsystem.dto.response.vehicle.StationModelAvailabilityResponse;
 import team.five.evstationbasedrentalsystem.entity.Account;
 import team.five.evstationbasedrentalsystem.entity.Model;
 import team.five.evstationbasedrentalsystem.entity.Vehicle;
@@ -178,4 +179,31 @@ public class VehicleService {
                 .map(VehicleResponse::new)
                 .collect(Collectors.toList());
     }
+
+
+
+    public List<StationModelAvailabilityResponse> getModelAvailabilityByStation(Long stationId) {
+        // ✅ Kiểm tra trạm tồn tại
+        stationRepository.findById(stationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Station not found with id: " + stationId));
+
+        // ✅ Gọi query từ VehicleRepository
+        return vehicleRepository.findModelAvailabilityByStation(stationId, VehicleStatus.AVAILABLE)
+                .stream()
+                .map(StationModelAvailabilityResponse::new)
+                .collect(Collectors.toList());
+    }
+    public List<VehicleResponse> getVehiclesForStaffStation(Long staffId) {
+        Account staff = accountRepository.findById(staffId)
+                .orElseThrow(() -> new ResourceNotFoundException("Staff not found"));
+        Station station = staff.getStation();
+        if (station == null)
+            throw new ResourceNotFoundException("Staff not assigned to any station");
+        return vehicleRepository.findByStationId(station.getId())
+                .stream()
+                .map(VehicleResponse::new)
+                .toList();
+    }
+
+
 }

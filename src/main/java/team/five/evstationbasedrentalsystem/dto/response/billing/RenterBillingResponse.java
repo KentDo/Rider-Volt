@@ -4,7 +4,9 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import team.five.evstationbasedrentalsystem.entity.Billing;
 import team.five.evstationbasedrentalsystem.enums.BillingStatus;
+import team.five.evstationbasedrentalsystem.entity.Station;
 import java.time.Instant;
+import java.time.LocalDate;
 
 @Data
 @NoArgsConstructor
@@ -13,27 +15,40 @@ public class RenterBillingResponse {
     private String renterName;
     private String vehicleCode;
     private String vehicleModel;
+    private Long stationId;
+    private String stationName;
     private Integer rentedDay;
     private Instant bookingTime;
-    private Instant startDay;
-    private Instant endDay;
+    private LocalDate plannedStartDate;
+    private LocalDate plannedEndDate;
+    private Instant actualPickupAt;
+    private Instant actualReturnAt;
     private String preImage;
     private String finalImage;
     private BillingStatus status;
     private Double totalCost;
+    private String note;
 
     public RenterBillingResponse(Billing billing) {
         this.id = billing.getId();
         this.renterName = billing.getRenter().getName();
         this.vehicleCode = billing.getVehicle().getCode();
         this.vehicleModel = billing.getVehicle().getModel().getName();
+        Station station = billing.getVehicle().getStation();
+        if (station != null) {
+            this.stationId = station.getId();
+            this.stationName = station.getName();
+        }
         this.rentedDay = billing.getRentedDay();
         this.bookingTime = billing.getBookingTime();
-        this.startDay = billing.getStartDay();
-        this.endDay = billing.getEndDay();
+        this.plannedStartDate = billing.getPlannedStartDate();
+        this.plannedEndDate = billing.getPlannedEndDate();
+        this.actualPickupAt = billing.getActualPickupAt();
+        this.actualReturnAt = billing.getActualReturnAt();
         this.preImage = billing.getPreImage();
         this.finalImage = billing.getFinalImage();
         this.status = billing.getStatus();
         this.totalCost = billing.getTotalPrice();
+        this.note = billing.getNote();
     }
 }

@@ -26,6 +26,25 @@ import java.util.List;
 public class StaffVehicleController {
     private final VehicleService vehicleService;
 
+    @GetMapping
+    @PreAuthorize("hasRole('STAFF')")
+    @Operation(
+        summary = "Get all vehicles in staff's station",
+        description = "Retrieve every vehicle (all statuses) belonging to the station managed by the authenticated staff"
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Vehicles retrieved successfully"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized - Invalid or missing authentication token"),
+        @ApiResponse(responseCode = "403", description = "Forbidden - User does not have staff role"),
+        @ApiResponse(responseCode = "404", description = "Staff station not found")
+    })
+    public ResponseEntity<List<VehicleResponse>> getVehiclesForStation(
+        @AuthenticationPrincipal CustomAccountPrincipal userPrincipal
+    ) {
+        List<VehicleResponse> vehicles = vehicleService.getVehiclesForStaffStation(userPrincipal.getId());
+        return ResponseEntity.ok(vehicles);
+    }
+
     @GetMapping("/status/{status}")
     @PreAuthorize("hasRole('STAFF')")
     @Operation(
