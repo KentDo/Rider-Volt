@@ -47,4 +47,9 @@ public class Vehicle {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, columnDefinition = "vehicles_status")
     private VehicleStatus status = VehicleStatus.AVAILABLE;
+
+    // ✅ Thêm thuộc tính pin hiện tại
+    @NotNull
+    @Column(name = "current_pin")
+    private Short currentPin = 100; // Mặc định pin đầy
 }

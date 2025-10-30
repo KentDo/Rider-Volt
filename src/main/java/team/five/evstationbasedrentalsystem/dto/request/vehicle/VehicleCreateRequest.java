@@ -1,11 +1,8 @@
 package team.five.evstationbasedrentalsystem.dto.request.vehicle;
 
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.*;
 import lombok.Getter;
 import lombok.Setter;
-
 import java.math.BigDecimal;
 
 @Getter
@@ -21,4 +18,9 @@ public class VehicleCreateRequest {
     private BigDecimal pricePerDay;
 
     private String photoUrl;
+
+    // ✅ Thêm thuộc tính pin hiện tại
+    @Min(value = 0, message = "Current pin must be between 0 and 100")
+    @Max(value = 100, message = "Current pin must be between 0 and 100")
+    private Short currentPin = 100;
 }
