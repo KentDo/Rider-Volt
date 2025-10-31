@@ -13,8 +13,11 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import team.five.evstationbasedrentalsystem.dto.request.AccountStatusUpdateRequest;
 import team.five.evstationbasedrentalsystem.dto.response.AccountResponse;
+import team.five.evstationbasedrentalsystem.dto.response.RenterInfoResponse;
 import team.five.evstationbasedrentalsystem.security.CustomAccountPrincipal;
 import team.five.evstationbasedrentalsystem.service.AccountService;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/staff/accounts")
@@ -54,5 +57,22 @@ public class StaffAccountController {
             userPrincipal.getId()
         );
         return ResponseEntity.ok(updatedAccount);
+    }
+
+    @GetMapping("/renters")
+    @PreAuthorize("hasRole('STAFF')")
+    @Operation(
+        summary = "Get all renter accounts",
+        description = "Retrieve a list of all users with RENTER role. Excludes password and role information for security."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Successfully retrieved list of renters"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized - Invalid or missing authentication token"),
+        @ApiResponse(responseCode = "403", description = "Forbidden - User does not have staff role"),
+        @ApiResponse(responseCode = "500", description = "Internal server error")
+    })
+    public ResponseEntity<List<RenterInfoResponse>> getAllRenters() {
+        List<RenterInfoResponse> renters = accountService.getAllRenters();
+        return ResponseEntity.ok(renters);
     }
 }

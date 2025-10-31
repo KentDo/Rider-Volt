@@ -4,6 +4,7 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import team.five.evstationbasedrentalsystem.dto.response.AccountResponse;
+import team.five.evstationbasedrentalsystem.dto.response.RenterInfoResponse;
 import team.five.evstationbasedrentalsystem.entity.Account;
 import team.five.evstationbasedrentalsystem.enums.AccountRole;
 import team.five.evstationbasedrentalsystem.enums.AccountStatus;
@@ -50,5 +51,16 @@ public class AccountService {
     }
     public List<Account> getRiskyCustomers() {
         return accountRepository.findRiskyCustomers();
+    }
+
+    /**
+     * Get all renter accounts (for staff use)
+     * Returns all users with RENTER role excluding password and role information
+     */
+    public List<RenterInfoResponse> getAllRenters() {
+        List<Account> renters = accountRepository.findAllRenters();
+        return renters.stream()
+                .map(RenterInfoResponse::new)
+                .toList();
     }
 }
