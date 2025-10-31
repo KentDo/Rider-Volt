@@ -65,9 +65,9 @@ public class Account {
     private AccountRole role = AccountRole.RENTER;
 
     @Enumerated(EnumType.STRING)
-    @ColumnTransformer(write = "?::accounts_status")
-    @Column(nullable = false, columnDefinition = "accounts_status")
-    @ColumnDefault("'INACTIVE'::accounts_status")
+//    @ColumnTransformer(write = "?::accounts_status")
+    @Column(nullable = false)
+    @ColumnDefault("'INACTIVE'")
     private AccountStatus status = AccountStatus.INACTIVE;
 
     // =========================
