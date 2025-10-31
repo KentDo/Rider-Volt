@@ -1,17 +1,22 @@
 package team.five.evstationbasedrentalsystem.service;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 import team.five.evstationbasedrentalsystem.dto.request.ModelRequest;
-import team.five.evstationbasedrentalsystem.dto.response.ModelResponse;
 import team.five.evstationbasedrentalsystem.dto.response.ModelAvailabilityResponse;
+import team.five.evstationbasedrentalsystem.dto.response.ModelResponse;
 import team.five.evstationbasedrentalsystem.entity.Model;
 import team.five.evstationbasedrentalsystem.entity.Vehicle;
 import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
 import team.five.evstationbasedrentalsystem.repository.ModelRepository;
-import team.five.evstationbasedrentalsystem.repository.VehicleRepository;
 import team.five.evstationbasedrentalsystem.repository.StationRepository;
+import team.five.evstationbasedrentalsystem.repository.VehicleRepository;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -23,6 +28,7 @@ public class ModelService {
     private final ModelRepository modelRepository;
     private final VehicleRepository vehicleRepository;
     private final StationRepository stationRepository;
+    private final ObjectProvider<CloudinaryService> cloudinaryServiceProvider;
 
     public List<ModelResponse> getAllModels() {
         return modelRepository.findAll().stream()
@@ -37,19 +43,38 @@ public class ModelService {
     }
 
     @Transactional
-    public ModelResponse createModel(ModelRequest request) {
+    public ModelResponse createModel(ModelRequest request, MultipartFile photo) {
+        if (photo == null || photo.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Model photo file is required");
+        }
+
         Model model = new Model();
         updateModelFromRequest(model, request);
-        return convertToResponse(modelRepository.save(model));
+        if (!StringUtils.hasText(model.getPhotoUrl())) {
+            model.setPhotoUrl("");
+        }
+        model = modelRepository.save(model);
+
+        updateModelPhotoFromFile(model, photo, false);
+        model = modelRepository.save(model);
+
+        return convertToResponse(model);
     }
 
     @Transactional
-    public ModelResponse updateModel(Long id, ModelRequest request) {
+    public ModelResponse updateModel(Long id, ModelRequest request, MultipartFile photo) {
         Model model = modelRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Model not found with id: " + id));
 
         updateModelFromRequest(model, request);
-        return convertToResponse(modelRepository.save(model));
+        model = modelRepository.save(model);
+
+        if (photo != null && !photo.isEmpty()) {
+            updateModelPhotoFromFile(model, photo, true);
+            model = modelRepository.save(model);
+        }
+
+        return convertToResponse(model);
     }
 
     @Transactional
@@ -100,8 +125,21 @@ public class ModelService {
     private void updateModelFromRequest(Model model, ModelRequest request) {
         model.setName(request.getName());
         model.setPricePerDay(request.getPricePerDay());
-        model.setPhotoUrl(request.getPhotoUrl());
         model.setType(request.getType());
+    }
+
+    private void updateModelPhotoFromFile(Model model, MultipartFile photo, boolean deleteExisting) {
+        CloudinaryService cloudinaryService = cloudinaryServiceProvider.getIfAvailable();
+        if (cloudinaryService != null) {
+            if (deleteExisting && StringUtils.hasText(model.getPhotoUrl())) {
+                cloudinaryService.deleteAsset(model.getPhotoUrl());
+            }
+            CloudinaryService.UploadResult uploadResult =
+                    cloudinaryService.uploadAsset(photo, "model", model.getId(), "model_photo");
+            model.setPhotoUrl(uploadResult.secureUrl());
+        } else {
+            model.setPhotoUrl(photo.getOriginalFilename());
+        }
     }
 
     private ModelResponse convertToResponse(Model model) {

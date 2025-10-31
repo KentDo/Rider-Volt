@@ -1,16 +1,15 @@
 package team.five.evstationbasedrentalsystem.dto.request.billing;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.PositiveOrZero;
 import lombok.Data;
+import org.springframework.web.multipart.MultipartFile;
 
 @Data
 @Schema(description = "Staff return inspection for a billing")
 public class ReturnInspectionRequest {
-    @NotBlank
-    @Schema(description = "Final image after vehicle is returned", example = "https://example.com/final.jpg")
-    private String finalImage;
+    @Schema(description = "Final image after vehicle is returned")
+    private MultipartFile finalImage;
 
     @PositiveOrZero
     @Schema(description = "Penalty cost if any; 0 or omit if none", example = "150000")

@@ -11,10 +11,13 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.data.domain.Sort;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import team.five.evstationbasedrentalsystem.dto.request.billing.CreateBillingRequest;
 import team.five.evstationbasedrentalsystem.dto.request.billing.BillingPreImageUpdateRequest;
 import team.five.evstationbasedrentalsystem.dto.request.billing.BillingFinalImageUpdateRequest;
@@ -99,37 +102,46 @@ public class RenterBillingController {
         ));
     }
 
-    @PostMapping("/{id}/check-in")
+    @PostMapping(value = "/{id}/check-in", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Request check-in",
-            description = "Renter submits optional preImage to request check-in. Status remains PAYED. Staff will approve check-in via staff endpoints to move to RENTING.")
+            description = "Renter uploads a preImage to request check-in. Status remains PAYED. Staff will approve check-in via staff endpoints to move to RENTING.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Check-in request recorded"),
+            @ApiResponse(responseCode = "400", description = "Pre image is required"),
             @ApiResponse(responseCode = "404", description = "Billing not found"),
             @ApiResponse(responseCode = "409", description = "Billing must be PAYED to request check-in")
     })
     public ResponseEntity<RenterBillingResponse> checkIn(
             @AuthenticationPrincipal CustomAccountPrincipal userPrincipal,
             @PathVariable("id") Long billingId,
-            @Valid @RequestBody(required = false) BillingPreImageUpdateRequest body
+            @ModelAttribute BillingPreImageUpdateRequest body
     ) {
-        String preImage = body != null ? body.getPreImage() : null;
-        RenterBillingResponse updated = renterBillingService.renterCheckIn(userPrincipal.getId(), billingId, preImage);
+        if (body == null || body.getPreImage() == null || body.getPreImage().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pre image file is required");
+        }
+        RenterBillingResponse updated =
+                renterBillingService.renterCheckIn(userPrincipal.getId(), billingId, body.getPreImage());
         return ResponseEntity.ok(updated);
     }
 
-        @PostMapping("/{id}/check-out")
-        @Operation(summary = "Check-out (request return)", description = "Renter uploads final-image to request return. Staff will inspect and finalize; status won't change here.")
+    @PostMapping(value = "/{id}/check-out", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Check-out (request return)", description = "Renter uploads final-image to request return. Staff will inspect and finalize; status won't change here.")
     @ApiResponses(value = {
-                        @ApiResponse(responseCode = "200", description = "Return requested; awaiting staff inspection"),
+            @ApiResponse(responseCode = "200", description = "Return requested; awaiting staff inspection"),
+            @ApiResponse(responseCode = "400", description = "Final image is required"),
             @ApiResponse(responseCode = "404", description = "Billing not found"),
-                        @ApiResponse(responseCode = "409", description = "Invalid billing status for check-out")
+            @ApiResponse(responseCode = "409", description = "Invalid billing status for check-out")
     })
     public ResponseEntity<RenterBillingResponse> checkOut(
             @AuthenticationPrincipal CustomAccountPrincipal userPrincipal,
             @PathVariable("id") Long billingId,
-                        @Valid @RequestBody BillingFinalImageUpdateRequest body
+            @ModelAttribute BillingFinalImageUpdateRequest body
     ) {
-                RenterBillingResponse updated = renterBillingService.renterCheckOut(userPrincipal.getId(), billingId, body.getFinalImage());
+        if (body == null || body.getFinalImage() == null || body.getFinalImage().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Final image file is required");
+        }
+        RenterBillingResponse updated =
+                renterBillingService.renterCheckOut(userPrincipal.getId(), billingId, body.getFinalImage());
         return ResponseEntity.ok(updated);
     }
 

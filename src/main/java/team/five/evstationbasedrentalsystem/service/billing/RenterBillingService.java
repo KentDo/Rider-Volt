@@ -1,27 +1,31 @@
 package team.five.evstationbasedrentalsystem.service.billing;
 
-import org.springframework.transaction.annotation.Transactional;
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+import org.springframework.web.multipart.MultipartFile;
 import team.five.evstationbasedrentalsystem.dto.request.billing.CreateBillingRequest;
+import team.five.evstationbasedrentalsystem.dto.response.billing.RenterBillingResponse;
 import team.five.evstationbasedrentalsystem.entity.Account;
 import team.five.evstationbasedrentalsystem.entity.Billing;
 import team.five.evstationbasedrentalsystem.entity.Vehicle;
-import team.five.evstationbasedrentalsystem.enums.BillingStatus;
 import team.five.evstationbasedrentalsystem.enums.AccountStatus;
+import team.five.evstationbasedrentalsystem.enums.BillingStatus;
 import team.five.evstationbasedrentalsystem.enums.VehicleStatus;
 import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
-import team.five.evstationbasedrentalsystem.repository.BillingRepository;
 import team.five.evstationbasedrentalsystem.repository.AccountRepository;
+import team.five.evstationbasedrentalsystem.repository.BillingRepository;
 import team.five.evstationbasedrentalsystem.repository.VehicleRepository;
-import team.five.evstationbasedrentalsystem.dto.response.billing.RenterBillingResponse;
+import team.five.evstationbasedrentalsystem.service.CloudinaryService;
+
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.math.BigDecimal;
 
 
 @Service
@@ -30,6 +34,7 @@ public class RenterBillingService {
     private final BillingRepository billingRepository;
     private final AccountRepository accountRepository;
     private final VehicleRepository vehicleRepository;
+    private final ObjectProvider<CloudinaryService> cloudinaryServiceProvider;
 
     /**
      * Create a new billing for a vehicle
@@ -191,7 +196,7 @@ public class RenterBillingService {
      * Renter check-in request: set pre-image while keeping status PAYED.
      * Staff will later approve check-in to move PAYED -> RENTING.
      */
-    public RenterBillingResponse renterCheckIn(Long renterId, Long billingId, String preImage) {
+    public RenterBillingResponse renterCheckIn(Long renterId, Long billingId, MultipartFile preImage) {
         Billing billing = billingRepository.findByIdAndRenterId(billingId, renterId);
         if (billing == null) {
             throw new ResourceNotFoundException("Billing not found for renter: " + billingId);
@@ -202,16 +207,15 @@ public class RenterBillingService {
                     "Billing status must be PAYED to request check-in"
             );
         }
-        if (preImage != null && !preImage.isBlank()) {
-            billing.setPreImage(preImage);
-        }
+        String uploadedUrl = storeBillingAsset(billing, preImage, "billing_pre", true);
+        billing.setPreImage(uploadedUrl);
         return convertToResponse(billingRepository.save(billing));
     }
 
     /**
      * Renter check-out: set final-image, optional penalty, and move status from RENTING -> DONE
      */
-    public RenterBillingResponse renterCheckOut(Long renterId, Long billingId, String finalImage) {
+    public RenterBillingResponse renterCheckOut(Long renterId, Long billingId, MultipartFile finalImage) {
         Billing billing = billingRepository.findByIdAndRenterId(billingId, renterId);
         if (billing == null) {
             throw new ResourceNotFoundException("Billing not found for renter: " + billingId);
@@ -222,8 +226,8 @@ public class RenterBillingService {
                     "Billing status must be RENTING to check-out"
             );
         }
-        // Renter requests return: provide final image; Staff will inspect and finalize
-        billing.setFinalImage(finalImage);
+        String uploadedUrl = storeBillingAsset(billing, finalImage, "billing_final", true);
+        billing.setFinalImage(uploadedUrl);
         return convertToResponse(billingRepository.save(billing));
     }
     private RenterBillingResponse convertToResponse(Billing billing) {
@@ -259,5 +263,27 @@ public class RenterBillingService {
 
         Billing updatedBilling = billingRepository.save(billing);
         return convertToResponse(updatedBilling);
+    }
+    private String storeBillingAsset(Billing billing, MultipartFile file, String assetType, boolean deleteExisting) {
+        if (file == null || file.isEmpty()) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "Image file is required"
+            );
+        }
+
+        CloudinaryService cloudinaryService = cloudinaryServiceProvider.getIfAvailable();
+        if (cloudinaryService != null) {
+            if (deleteExisting) {
+                String existingUrl = "billing_pre".equals(assetType) ? billing.getPreImage() : billing.getFinalImage();
+                if (StringUtils.hasText(existingUrl)) {
+                    cloudinaryService.deleteAsset(existingUrl);
+                }
+            }
+            CloudinaryService.UploadResult uploadResult =
+                    cloudinaryService.uploadAsset(file, "billing", billing.getId(), assetType);
+            return uploadResult.secureUrl();
+        }
+        return file.getOriginalFilename();
     }
 }

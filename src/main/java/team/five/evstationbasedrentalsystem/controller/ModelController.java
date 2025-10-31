@@ -8,12 +8,15 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 import team.five.evstationbasedrentalsystem.dto.request.ModelRequest;
-import team.five.evstationbasedrentalsystem.dto.response.ModelResponse;
 import team.five.evstationbasedrentalsystem.dto.response.ModelAvailabilityResponse;
+import team.five.evstationbasedrentalsystem.dto.response.ModelResponse;
 import team.five.evstationbasedrentalsystem.service.ModelService;
 
 import java.util.List;
@@ -49,8 +52,8 @@ public class ModelController {
         return ResponseEntity.ok(modelService.getModelById(id));
     }
 
-    // Admin-only endpoint to create a new model
-    @PostMapping("/admin/models")
+    // Admin-only endpoint to create a new model with image upload support
+    @PostMapping(value = "/admin/models", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Create new model", description = "Create a new vehicle model (Admin only)")
     @ApiResponses(value = {
@@ -58,15 +61,19 @@ public class ModelController {
             @ApiResponse(responseCode = "400", description = "Invalid input data"),
             @ApiResponse(responseCode = "403", description = "Unauthorized access")
     })
-    public ResponseEntity<ModelResponse> createModel(
+    public ResponseEntity<ModelResponse> createModelWithUpload(
             @Parameter(description = "Model details", required = true)
-            @Valid @RequestBody ModelRequest request) {
-        ModelResponse response = modelService.createModel(request);
+            @Valid @ModelAttribute ModelRequest request,
+            @RequestPart(value = "photo") MultipartFile photo) {
+        if (photo == null || photo.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Model photo file is required");
+        }
+        ModelResponse response = modelService.createModel(request, photo);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    // Admin-only endpoint to update an existing model
-    @PutMapping("/admin/models/{id}")
+    // Admin-only endpoint to update an existing model with optional image upload
+    @PutMapping(value = "/admin/models/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Update model", description = "Update an existing vehicle model (Admin only)")
     @ApiResponses(value = {
@@ -75,13 +82,16 @@ public class ModelController {
             @ApiResponse(responseCode = "403", description = "Unauthorized access"),
             @ApiResponse(responseCode = "404", description = "Model not found")
     })
-    public ResponseEntity<ModelResponse> updateModel(
+    public ResponseEntity<ModelResponse> updateModelWithUpload(
             @Parameter(description = "ID of the model to update", required = true)
             @PathVariable Long id,
             @Parameter(description = "Updated model details", required = true)
-            @Valid @RequestBody ModelRequest request) {
-        return ResponseEntity.ok(modelService.updateModel(id, request));
+            @Valid @ModelAttribute ModelRequest request,
+            @RequestPart(value = "photo", required = false) MultipartFile photo) {
+        ModelResponse response = modelService.updateModel(id, request, photo);
+        return ResponseEntity.ok(response);
     }
+
 
     // Admin-only endpoint to delete a model
     @DeleteMapping("/admin/models/{id}")
@@ -127,4 +137,5 @@ public class ModelController {
             @PathVariable Long stationId) {
         return ResponseEntity.ok(modelService.getAvailableModelsAtStation(stationId));
     }
+
 }
