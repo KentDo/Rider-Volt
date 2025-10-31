@@ -22,9 +22,6 @@ public class ModelRequest {
     @Positive(message = "Price per day must be positive")
     private BigDecimal pricePerDay;
 
-    @NotBlank(message = "Photo URL is required")
-    private String photoUrl;
-
-    @NotNull(message = "Vehicle type is required") // ✅ Sửa dòng này
+    @NotNull(message = "Vehicle type is required")
     private ModelType type;
 }

@@ -2,7 +2,12 @@ package team.five.evstationbasedrentalsystem.service;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 import team.five.evstationbasedrentalsystem.dto.response.billing.StaffBillingResponse;
 import team.five.evstationbasedrentalsystem.entity.Account;
 import team.five.evstationbasedrentalsystem.entity.Billing;
@@ -14,6 +19,7 @@ import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
 import team.five.evstationbasedrentalsystem.repository.AccountRepository;
 import team.five.evstationbasedrentalsystem.repository.BillingRepository;
 import team.five.evstationbasedrentalsystem.repository.VehicleRepository;
+import team.five.evstationbasedrentalsystem.service.CloudinaryService;
 
 import java.time.Instant;
 import java.util.List;
@@ -24,6 +30,7 @@ public class BillingService {
     private final BillingRepository billingRepository;
     private final AccountRepository accountRepository;
     private final VehicleRepository vehicleRepository;
+    private final ObjectProvider<CloudinaryService> cloudinaryServiceProvider;
 
     public List<StaffBillingResponse> getBillingsForStaffStation(Long staffId) {
         Account staff = accountRepository.findById(staffId)
@@ -37,7 +44,7 @@ public class BillingService {
     }
 
     @Transactional
-    public StaffBillingResponse updatePreImageForStaff(Long billingId, String preImage, Long staffId) {
+    public StaffBillingResponse updatePreImageForStaff(Long billingId, MultipartFile preImage, Long staffId) {
         Account staffAccount = accountRepository.findById(staffId)
                 .orElseThrow(() -> new ResourceNotFoundException("Staff not found with id: " + staffId));
 
@@ -51,13 +58,13 @@ public class BillingService {
         if (!billing.getVehicle().getStation().getId().equals(staffStation.getId()))
             throw new ResourceNotFoundException("Billing not found in staff's station");
 
-        billing.setPreImage(preImage);
+        billing.setPreImage(storeBillingAsset(billing, preImage, "billing_pre", true));
         Billing updatedBilling = billingRepository.save(billing);
         return new StaffBillingResponse(updatedBilling);
     }
 
     @Transactional
-    public StaffBillingResponse updateFinalImageForStaff(Long billingId, String finalImage, Long staffId) {
+    public StaffBillingResponse updateFinalImageForStaff(Long billingId, MultipartFile finalImage, Long staffId) {
         Account staffAccount = accountRepository.findById(staffId)
                 .orElseThrow(() -> new ResourceNotFoundException("Staff not found with id: " + staffId));
 
@@ -71,7 +78,7 @@ public class BillingService {
         if (!billing.getVehicle().getStation().getId().equals(staffStation.getId()))
             throw new ResourceNotFoundException("Billing not found in staff's station");
 
-        billing.setFinalImage(finalImage);
+        billing.setFinalImage(storeBillingAsset(billing, finalImage, "billing_final", true));
         Billing updatedBilling = billingRepository.save(billing);
         return new StaffBillingResponse(updatedBilling);
     }
@@ -104,7 +111,7 @@ public class BillingService {
 
     /** ✅ Khi staff check-in: set startDay = Instant.now() */
     @Transactional
-    public StaffBillingResponse checkInForStaff(Long billingId, Long staffId, String preImage) {
+    public StaffBillingResponse checkInForStaff(Long billingId, Long staffId, MultipartFile preImage) {
         Account staffAccount = accountRepository.findById(staffId)
                 .orElseThrow(() -> new ResourceNotFoundException("Staff not found with id: " + staffId));
         Station staffStation = staffAccount.getStation();
@@ -123,8 +130,9 @@ public class BillingService {
                     "Only PAYED billings can be checked-in"
             );
 
-        if (preImage != null && !preImage.isBlank())
-            billing.setPreImage(preImage);
+        if (preImage != null && !preImage.isEmpty()) {
+            billing.setPreImage(storeBillingAsset(billing, preImage, "billing_pre", true));
+        }
 
         // ✅ Ghi nhận thời điểm bắt đầu thuê
         billing.setActualPickupAt(Instant.now());
@@ -139,7 +147,7 @@ public class BillingService {
     }
 
     @Transactional
-    public StaffBillingResponse checkInByPhoneForStaff(String phone, Long staffId, String preImage) {
+    public StaffBillingResponse checkInByPhoneForStaff(String phone, Long staffId, MultipartFile preImage) {
         Account staffAccount = accountRepository.findById(staffId)
                 .orElseThrow(() -> new ResourceNotFoundException("Staff not found with id: " + staffId));
         Station staffStation = staffAccount.getStation();
@@ -158,7 +166,7 @@ public class BillingService {
     public StaffBillingResponse inspectReturnForStaff(
             Long billingId,
             Long staffId,
-            String finalImage,
+            MultipartFile finalImage,
             Double penaltyCost,
             String note
     ) {
@@ -181,7 +189,7 @@ public class BillingService {
                     "Only RENTING billings can be inspected for return"
             );
 
-        billing.setFinalImage(finalImage);
+        billing.setFinalImage(storeBillingAsset(billing, finalImage, "billing_final", true));
         billing.setPenaltyCost(penaltyCost != null ? penaltyCost : 0d);
         billing.setNote(note);
 
@@ -254,4 +262,26 @@ public class BillingService {
         return billings.stream().map(StaffBillingResponse::new).toList();
     }
 
+    private String storeBillingAsset(Billing billing, MultipartFile file, String assetType, boolean deleteExisting) {
+        if (file == null || file.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Image file is required");
+        }
+        CloudinaryService cloudinaryService = cloudinaryServiceProvider.getIfAvailable();
+        if (cloudinaryService != null) {
+            if (deleteExisting) {
+                String existingUrl = switch (assetType) {
+                    case "billing_pre" -> billing.getPreImage();
+                    case "billing_final" -> billing.getFinalImage();
+                    default -> null;
+                };
+                if (StringUtils.hasText(existingUrl)) {
+                    cloudinaryService.deleteAsset(existingUrl);
+                }
+            }
+            CloudinaryService.UploadResult uploadResult =
+                    cloudinaryService.uploadAsset(file, "billing", billing.getId(), assetType);
+            return uploadResult.secureUrl();
+        }
+        return file.getOriginalFilename();
+    }
 }

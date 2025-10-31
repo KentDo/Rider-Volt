@@ -7,10 +7,13 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import team.five.evstationbasedrentalsystem.dto.request.billing.BillingFinalImageUpdateRequest;
 import team.five.evstationbasedrentalsystem.dto.request.billing.BillingPreImageUpdateRequest;
 import team.five.evstationbasedrentalsystem.dto.request.billing.ReturnInspectionRequest;
@@ -40,7 +43,7 @@ public class StaffBillingController {
         return ResponseEntity.ok(billings);
     }
 
-    @PatchMapping("/{id}/pre-image")
+    @PatchMapping(value = "/{id}/pre-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('STAFF')")
     @Operation(
         summary = "Update billing pre-image",
@@ -57,13 +60,12 @@ public class StaffBillingController {
     public ResponseEntity<StaffBillingResponse> updateBillingPreImage(
         @Parameter(description = "ID of the billing to update", required = true)
         @PathVariable("id") Long billingId,
-        @Parameter(
-            description = "Pre-image update request containing the new image URL",
-            required = true
-        )
-        @Valid @RequestBody BillingPreImageUpdateRequest request,
+        @ModelAttribute BillingPreImageUpdateRequest request,
         @AuthenticationPrincipal CustomAccountPrincipal userPrincipal
     ) {
+        if (request == null || request.getPreImage() == null || request.getPreImage().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pre image file is required");
+        }
         StaffBillingResponse updatedBilling = billingService.updatePreImageForStaff(
             billingId,
             request.getPreImage(),
@@ -72,7 +74,7 @@ public class StaffBillingController {
         return ResponseEntity.ok(updatedBilling);
     }
 
-    @PatchMapping("/{id}/final-image")
+    @PatchMapping(value = "/{id}/final-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('STAFF')")
     @Operation(
         summary = "Update billing final-image",
@@ -89,13 +91,12 @@ public class StaffBillingController {
     public ResponseEntity<StaffBillingResponse> updateBillingFinalImage(
         @Parameter(description = "ID of the billing to update", required = true)
         @PathVariable("id") Long billingId,
-        @Parameter(
-            description = "Final-image update request containing the new image URL",
-            required = true
-        )
-        @Valid @RequestBody BillingFinalImageUpdateRequest request,
+        @ModelAttribute BillingFinalImageUpdateRequest request,
         @AuthenticationPrincipal CustomAccountPrincipal userPrincipal
     ) {
+        if (request == null || request.getFinalImage() == null || request.getFinalImage().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Final image file is required");
+        }
         StaffBillingResponse updatedBilling = billingService.updateFinalImageForStaff(
             billingId,
             request.getFinalImage(),
@@ -125,7 +126,7 @@ public class StaffBillingController {
         return ResponseEntity.ok(updated);
     }
 
-    @PostMapping("/{id}/inspect-return")
+    @PostMapping(value = "/{id}/inspect-return", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('STAFF')")
     @Operation(
         summary = "Inspect returned vehicle",
@@ -138,9 +139,12 @@ public class StaffBillingController {
     })
     public ResponseEntity<StaffBillingResponse> inspectReturn(
             @PathVariable("id") Long billingId,
-            @Valid @RequestBody ReturnInspectionRequest request,
+            @ModelAttribute ReturnInspectionRequest request,
             @AuthenticationPrincipal CustomAccountPrincipal principal
     ) {
+        if (request == null || request.getFinalImage() == null || request.getFinalImage().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Final image file is required");
+        }
         StaffBillingResponse resp = billingService.inspectReturnForStaff(
                 billingId,
                 principal.getId(),
@@ -162,16 +166,19 @@ public class StaffBillingController {
         return ResponseEntity.ok(resp);
     }
 
-    @PostMapping("/{id}/check-in")
+    @PostMapping(value = "/{id}/check-in", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('STAFF')")
     @Operation(summary = "Check-in by billing id", description = "Scan QR (billing id) or enter id to move PAYED -> RENTING; optionally set preImage.")
     public ResponseEntity<StaffBillingResponse> checkInById(
             @PathVariable("id") Long billingId,
-            @Valid @RequestBody(required = false) StaffCheckInRequest body,
+            @ModelAttribute StaffCheckInRequest body,
             @AuthenticationPrincipal CustomAccountPrincipal principal
     ) {
-        String preImage = body != null ? body.getPreImage() : null;
-        StaffBillingResponse resp = billingService.checkInForStaff(billingId, principal.getId(), preImage);
+        StaffBillingResponse resp = billingService.checkInForStaff(
+                billingId,
+                principal.getId(),
+                body != null ? body.getPreImage() : null
+        );
         return ResponseEntity.ok(resp);
     }
 
