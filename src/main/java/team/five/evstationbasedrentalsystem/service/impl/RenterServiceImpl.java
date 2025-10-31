@@ -4,6 +4,7 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,7 +18,7 @@ import team.five.evstationbasedrentalsystem.enums.BillingStatus;
 import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
 import team.five.evstationbasedrentalsystem.repository.AccountRepository;
 import team.five.evstationbasedrentalsystem.repository.BillingRepository;
-// import team.five.evstationbasedrentalsystem.service.CloudinaryService;
+import team.five.evstationbasedrentalsystem.service.CloudinaryService;
 import team.five.evstationbasedrentalsystem.service.RenterService;
 
 import java.util.List;
@@ -31,7 +32,7 @@ public class RenterServiceImpl implements RenterService {
     private final BillingRepository billingRepository;
     private final PasswordEncoder passwordEncoder;
     private final Validator validator;
-    // private final CloudinaryService cloudinaryService;
+    private final ObjectProvider<CloudinaryService> cloudinaryServiceProvider;
 
     @Override
     public RenterProfileResponse getProfile(Long userId) {
@@ -61,8 +62,15 @@ public class RenterServiceImpl implements RenterService {
 
         // Cập nhật avatar nếu được cung cấp và không rỗng
         if (avatar != null && !avatar.isEmpty()) {
-            // Tạm thời lưu tên file, logic upload lên Cloudinary có thể thêm ở đây
-            account.setAvatar(avatar.getOriginalFilename());
+            CloudinaryService cloudinaryService = cloudinaryServiceProvider.getIfAvailable();
+            if (cloudinaryService != null) {
+                cloudinaryService.deleteAsset(account.getAvatar());
+                CloudinaryService.UploadResult uploadResult =
+                        cloudinaryService.uploadAvatar(avatar, userId);
+                account.setAvatar(uploadResult.secureUrl());
+            } else {
+                account.setAvatar(avatar.getOriginalFilename());
+            }
         }
 
         account = accountRepository.save(account);
@@ -73,8 +81,19 @@ public class RenterServiceImpl implements RenterService {
     @Transactional
     public RenterProfileResponse updateGPLX(Long userId, MultipartFile gplx) {
         Account account = getAccountById(userId);
-        // Temporarily store the filename instead of uploading to Cloudinary
-        account.setGplxUrl(gplx.getOriginalFilename());
+        if (gplx == null || gplx.isEmpty()) {
+            return RenterProfileResponse.fromEntity(account);
+        }
+
+        CloudinaryService cloudinaryService = cloudinaryServiceProvider.getIfAvailable();
+        if (cloudinaryService != null) {
+            cloudinaryService.deleteAsset(account.getGplxUrl());
+            CloudinaryService.UploadResult uploadResult =
+                    cloudinaryService.uploadDocument(gplx, userId, "driver_license");
+            account.setGplxUrl(uploadResult.secureUrl());
+        } else {
+            account.setGplxUrl(gplx.getOriginalFilename());
+        }
         account = accountRepository.save(account);
         return RenterProfileResponse.fromEntity(account);
     }
@@ -83,8 +102,19 @@ public class RenterServiceImpl implements RenterService {
     @Transactional
     public RenterProfileResponse updateCCCD(Long userId, MultipartFile cccd) {
         Account account = getAccountById(userId);
-        // Temporarily store the filename instead of uploading to Cloudinary
-        account.setCccdUrl(cccd.getOriginalFilename());
+        if (cccd == null || cccd.isEmpty()) {
+            return RenterProfileResponse.fromEntity(account);
+        }
+
+        CloudinaryService cloudinaryService = cloudinaryServiceProvider.getIfAvailable();
+        if (cloudinaryService != null) {
+            cloudinaryService.deleteAsset(account.getCccdUrl());
+            CloudinaryService.UploadResult uploadResult =
+                    cloudinaryService.uploadDocument(cccd, userId, "national_id");
+            account.setCccdUrl(uploadResult.secureUrl());
+        } else {
+            account.setCccdUrl(cccd.getOriginalFilename());
+        }
         account = accountRepository.save(account);
         return RenterProfileResponse.fromEntity(account);
     }

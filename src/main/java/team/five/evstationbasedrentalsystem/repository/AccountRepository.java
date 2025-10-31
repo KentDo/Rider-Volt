@@ -22,4 +22,7 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     Long countByStatus(AccountStatus status);
     @Query("SELECT a FROM Account a WHERE a.role = 'RENTER' AND a.riskScore > 0")
     List<Account> findRiskyCustomers();
+
+    @Query("SELECT a FROM Account a WHERE a.role = 'RENTER'")
+    List<Account> findAllRenters();
 }
