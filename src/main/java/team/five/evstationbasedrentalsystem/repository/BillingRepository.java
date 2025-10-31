@@ -18,7 +18,7 @@ import java.util.List;
 @Repository
 public interface BillingRepository extends JpaRepository<Billing, Long> {
 
-    long countByVehicle_StationAndBookingTimeAfter(Station station, Instant bookingTime);
+    long countByVehicle_StationAndStartDayAfter(Station station, Instant startDay);
 
     // ✅ 1. Lấy danh sách bill theo renter
     List<Billing> findByRenterId(Long renterId);
@@ -95,38 +95,56 @@ public interface BillingRepository extends JpaRepository<Billing, Long> {
         @Param("phone") String phone,
         @Param("stationId") Long stationId
     );
-    // ✅ 12a. Tìm tất cả billing theo phone và station của staff (tất cả status)
+    @SuppressWarnings("SqlResolve")
     @Query("""
-        SELECT b FROM Billing b
-        WHERE b.renter.phone = :phone
-          AND b.vehicle.station.id = :stationId
-        ORDER BY b.id DESC
-        """)
-    java.util.List<Billing> findByRenterPhoneAndStation(
-        @Param("phone") String phone,
-        @Param("stationId") Long stationId
+    SELECT COUNT(b)
+    FROM Billing b
+    WHERE b.vehicle.station = :station
+      AND b.bookingTime > :startDate
+      AND b.status IN (team.five.evstationbasedrentalsystem.enums.BillingStatus.DONE,
+                             team.five.evstationbasedrentalsystem.enums.BillingStatus.PAYED)
+""")
+    long countRecentBookings(@Param("station") Station station,
+                             @Param("startDate") Instant startDate);
+    // ✅ Đếm số lượt thuê theo từng giờ trong ngày (phục vụ AI Forecast)
+    @Query(value = """
+    SELECT EXTRACT(HOUR FROM (b.start_day AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Ho_Chi_Minh')) AS rental_hour,
+           COUNT(b.id) AS booking_count
+    
+    FROM billings b
+    WHERE b.start_day >= :startDate
+      AND b.status IN ('PAYED', 'DONE')
+    GROUP BY rental_hour
+    ORDER BY rental_hour
+""", nativeQuery = true)
+    List<Object[]> countBookingsByHour(@Param("startDate") Instant startDate);
+
+
+
+    // ✅ Tìm billing theo số điện thoại và station (bất kể status)
+    @Query("""
+    SELECT b FROM Billing b
+    WHERE b.renter.phone = :phone
+      AND b.vehicle.station.id = :stationId
+    ORDER BY b.id DESC
+""")
+    List<Billing> findByRenterPhoneAndStation(
+            @Param("phone") String phone,
+            @Param("stationId") Long stationId
     );
 
-    // ✅ 12b. Tìm tất cả billing theo email và station của staff (tất cả status)
+    // ✅ Tìm billing theo email và station (bất kể status)
     @Query("""
-        SELECT b FROM Billing b
-        WHERE b.renter.email = :email
-          AND b.vehicle.station.id = :stationId
-        ORDER BY b.id DESC
-        """)
-    java.util.List<Billing> findByRenterEmailAndStation(
-        @Param("email") String email,
-        @Param("stationId") Long stationId
+    SELECT b FROM Billing b
+    WHERE b.renter.email = :email
+      AND b.vehicle.station.id = :stationId
+    ORDER BY b.id DESC
+""")
+    List<Billing> findByRenterEmailAndStation(
+            @Param("email") String email,
+            @Param("stationId") Long stationId
     );
 
-    // ✅ 13. Tìm billing theo ID và station ID (cho staff check-in)
-    @Query("""
-        SELECT b FROM Billing b
-        WHERE b.id = :billingId
-          AND b.vehicle.station.id = :stationId
-        """)
-    java.util.Optional<Billing> findByIdAndStationId(
-        @Param("billingId") Long billingId,
-        @Param("stationId") Long stationId
-    );
+
+
 }

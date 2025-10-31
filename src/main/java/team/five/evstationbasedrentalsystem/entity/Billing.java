@@ -73,4 +73,11 @@ public class Billing {
     private BillingStatus status;
 
     private Double penaltyCost;
+
+    @Column(name = "start_day")
+    private Instant startDay;
+
+    @Column(name = "end_day")
+    private Instant endDay;
+
 }
