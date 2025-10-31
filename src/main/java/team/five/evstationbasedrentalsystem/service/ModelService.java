@@ -47,15 +47,19 @@ public class ModelService {
         if (photo == null || photo.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Model photo file is required");
         }
+        CloudinaryService cloudinaryService = cloudinaryServiceProvider.getIfAvailable();
+        String photoUrl;
+        if (cloudinaryService != null) {
+            CloudinaryService.UploadResult uploadResult =
+                    cloudinaryService.uploadAsset(photo, "model", null, "model_photo");
+            photoUrl = uploadResult.secureUrl();
+        } else {
+            photoUrl = determineFallbackFileName(photo);
+        }
 
         Model model = new Model();
         updateModelFromRequest(model, request);
-        if (!StringUtils.hasText(model.getPhotoUrl())) {
-            model.setPhotoUrl("");
-        }
-        model = modelRepository.save(model);
-
-        updateModelPhotoFromFile(model, photo, false);
+        model.setPhotoUrl(photoUrl);
         model = modelRepository.save(model);
 
         return convertToResponse(model);
@@ -71,7 +75,6 @@ public class ModelService {
 
         if (photo != null && !photo.isEmpty()) {
             updateModelPhotoFromFile(model, photo, true);
-            model = modelRepository.save(model);
         }
 
         return convertToResponse(model);
@@ -138,8 +141,9 @@ public class ModelService {
                     cloudinaryService.uploadAsset(photo, "model", model.getId(), "model_photo");
             model.setPhotoUrl(uploadResult.secureUrl());
         } else {
-            model.setPhotoUrl(photo.getOriginalFilename());
+            model.setPhotoUrl(determineFallbackFileName(photo));
         }
+        modelRepository.save(model);
     }
 
     private ModelResponse convertToResponse(Model model) {
@@ -150,5 +154,16 @@ public class ModelService {
                 .photoUrl(model.getPhotoUrl())
                 .type(model.getType())
                 .build();
+    }
+
+    private String determineFallbackFileName(MultipartFile photo) {
+        if (photo == null) {
+            return "uploading-" + System.currentTimeMillis();
+        }
+        String original = photo.getOriginalFilename();
+        if (StringUtils.hasText(original)) {
+            return original;
+        }
+        return "uploading-" + System.currentTimeMillis();
     }
 }

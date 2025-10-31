@@ -2,8 +2,6 @@ package team.five.evstationbasedrentalsystem.dto.response;
 
 import lombok.Builder;
 import lombok.Data;
-import team.five.evstationbasedrentalsystem.dto.admin.StationKPIResponse;
-
 import java.math.BigDecimal;
 import java.util.List;
 

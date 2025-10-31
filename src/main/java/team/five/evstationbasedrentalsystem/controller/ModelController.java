@@ -5,7 +5,6 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -17,9 +16,13 @@ import org.springframework.web.server.ResponseStatusException;
 import team.five.evstationbasedrentalsystem.dto.request.ModelRequest;
 import team.five.evstationbasedrentalsystem.dto.response.ModelAvailabilityResponse;
 import team.five.evstationbasedrentalsystem.dto.response.ModelResponse;
+import team.five.evstationbasedrentalsystem.enums.ModelType;
 import team.five.evstationbasedrentalsystem.service.ModelService;
 
 import java.util.List;
+import java.math.BigDecimal;
+
+import org.springframework.util.StringUtils;
 
 @RestController
 @RequestMapping("/api")
@@ -62,12 +65,17 @@ public class ModelController {
             @ApiResponse(responseCode = "403", description = "Unauthorized access")
     })
     public ResponseEntity<ModelResponse> createModelWithUpload(
-            @Parameter(description = "Model details", required = true)
-            @Valid @ModelAttribute ModelRequest request,
+            @Parameter(description = "Model name", required = true, example = "VinFast VF3")
+            @RequestParam("name") String name,
+            @Parameter(description = "Price per day", required = true, example = "150000")
+            @RequestParam("pricePerDay") BigDecimal pricePerDay,
+            @Parameter(description = "Vehicle type", required = true, example = "CAR")
+            @RequestParam("type") ModelType type,
             @RequestPart(value = "photo") MultipartFile photo) {
         if (photo == null || photo.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Model photo file is required");
         }
+        ModelRequest request = buildAndValidateRequest(name, pricePerDay, type);
         ModelResponse response = modelService.createModel(request, photo);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -85,9 +93,14 @@ public class ModelController {
     public ResponseEntity<ModelResponse> updateModelWithUpload(
             @Parameter(description = "ID of the model to update", required = true)
             @PathVariable Long id,
-            @Parameter(description = "Updated model details", required = true)
-            @Valid @ModelAttribute ModelRequest request,
+            @Parameter(description = "Model name", required = true, example = "VinFast VF3")
+            @RequestParam("name") String name,
+            @Parameter(description = "Price per day", required = true, example = "150000")
+            @RequestParam("pricePerDay") BigDecimal pricePerDay,
+            @Parameter(description = "Vehicle type", required = true, example = "CAR")
+            @RequestParam("type") ModelType type,
             @RequestPart(value = "photo", required = false) MultipartFile photo) {
+        ModelRequest request = buildAndValidateRequest(name, pricePerDay, type);
         ModelResponse response = modelService.updateModel(id, request, photo);
         return ResponseEntity.ok(response);
     }
@@ -136,6 +149,19 @@ public class ModelController {
             @Parameter(description = "ID of the station to check for available models", required = true)
             @PathVariable Long stationId) {
         return ResponseEntity.ok(modelService.getAvailableModelsAtStation(stationId));
+    }
+
+    private ModelRequest buildAndValidateRequest(String name, BigDecimal pricePerDay, ModelType type) {
+        if (!StringUtils.hasText(name)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Model name is required");
+        }
+        if (pricePerDay == null || pricePerDay.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Price per day must be positive");
+        }
+        if (type == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vehicle type is required");
+        }
+        return new ModelRequest(name.trim(), pricePerDay, type);
     }
 
 }

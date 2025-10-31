@@ -1,4 +1,4 @@
-package team.five.evstationbasedrentalsystem.dto.admin;
+package team.five.evstationbasedrentalsystem.dto.response;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
