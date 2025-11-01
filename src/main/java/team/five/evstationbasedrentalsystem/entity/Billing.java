@@ -24,60 +24,72 @@ public class Billing {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Người thuê xe */
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "renter_id", nullable = false)
-    @JsonIgnoreProperties("billings") // tránh recursion
+    @JsonIgnoreProperties("billings")
     private Account renter;
 
+    /** Xe được thuê */
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @OnDelete(action = OnDeleteAction.CASCADE)
     @JoinColumn(name = "vehicle_id", nullable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
     @JsonIgnoreProperties("billings")
     private Vehicle vehicle;
 
+    /** Số ngày thuê (default = 3) */
     @NotNull
+    @Column(name = "rented_day")
     @ColumnDefault("3")
     private Integer rentedDay;
 
+    /** Thời điểm đặt xe (default = now()) */
     @NotNull
+    @Column(name = "booking_time", nullable = false)
     @ColumnDefault("now()")
     private Instant bookingTime;
 
+    /** Ảnh xe trước khi thuê */
+    @Column(name = "pre_image")
+    private String preImage;
+
+    /** Ảnh xe sau khi trả */
+    @Column(name = "final_image")
+    private String finalImage;
+
+    /** Tổng tiền thuê */
+    @Column(name = "total_price")
     private Double totalPrice;
 
-    @NotNull
-    @Column(name = "planned_start_date", nullable = false)
+    /** Tiền phạt (nếu có) */
+    @Column(name = "penalty_cost")
+    private Double penaltyCost;
+
+    /** Ngày dự kiến nhận xe */
+    @Column(name = "planned_start_date")
     private LocalDate plannedStartDate;
 
-    @NotNull
-    @Column(name = "planned_end_date", nullable = false)
+    /** Ngày dự kiến trả xe */
+    @Column(name = "planned_end_date")
     private LocalDate plannedEndDate;
 
+    /** Thời điểm thực tế nhận xe */
     @Column(name = "actual_pickup_at")
     private Instant actualPickupAt;
 
+    /** Thời điểm thực tế trả xe */
     @Column(name = "actual_return_at")
     private Instant actualReturnAt;
 
-    private String preImage;
-    private String finalImage;
-
+    /** Ghi chú thêm */
     @Column(name = "note")
     private String note;
 
+    /** Trạng thái billing */
     @NotNull
     @Enumerated(EnumType.STRING)
-    @ColumnDefault("'WAITING'")
+    @Column(name = "status", nullable = false)
     private BillingStatus status;
-
-    private Double penaltyCost;
-
-    @Column(name = "start_day")
-    private Instant startDay;
-
-    @Column(name = "end_day")
-    private Instant endDay;
-
 }

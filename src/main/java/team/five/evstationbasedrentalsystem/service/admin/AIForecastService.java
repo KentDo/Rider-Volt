@@ -13,65 +13,78 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 
-/**
- * AI-driven forecast service for demand prediction and fleet optimization
- * This is a placeholder/stub that can be replaced with actual ML models
- */
 @Service
 @RequiredArgsConstructor
 public class AIForecastService {
 
-    private final BillingRepository bookingRepository;
+    private final BillingRepository billingRepository;
     private final StationRepository stationRepository;
     private final VehicleRepository vehicleRepository;
 
-    /**
-     * Generate AI-driven fleet expansion suggestions
-     * TODO: Integrate with actual ML model or external AI service
-     */
     @Transactional(readOnly = true)
     public AIForecastResponse suggestFleetExpansion() {
         List<Station> stations = stationRepository.findAll();
         List<AIForecastResponse.StationDemandForecast> stationForecasts = new ArrayList<>();
 
-        // Tính tổng số lượt thuê gần đây (ví dụ 30 ngày)
-        Instant thirtyDaysAgo = Instant.now().minus(30, ChronoUnit.DAYS);
+        Instant now = Instant.now();
+        Instant thirtyDaysAgo = now.minus(30, ChronoUnit.DAYS);
+        Instant sixtyDaysAgo = now.minus(60, ChronoUnit.DAYS);
 
         for (Station s : stations) {
-            long totalBookings = bookingRepository.countRecentBookings(s, thirtyDaysAgo);
+            // Số lượt thuê trong 30 ngày gần nhất
+            long recentRentals = billingRepository.countRecentBookings(s, thirtyDaysAgo);
+            // Số lượt thuê trong 30–60 ngày trước đó
+            long previousRentals = billingRepository.countRecentBookings(s, sixtyDaysAgo) - recentRentals;
+            if (previousRentals < 0) previousRentals = 0;
 
+            // Tính % tăng trưởng thực tế
+            double predictedIncrease;
+            if (previousRentals == 0 && recentRentals > 0) {
+                predictedIncrease = 100.0; // tăng mạnh nếu tháng trước không có lượt nào
+            } else if (previousRentals == 0 && recentRentals == 0) {
+                predictedIncrease = 0.0;
+            } else {
+                predictedIncrease = ((double) (recentRentals - previousRentals) / (previousRentals + 1)) * 100.0;
+            }
 
-            // Giả định: trung bình tăng 10% nhu cầu nếu số lượt thuê > 50
-            double predictedIncrease = totalBookings > 50 ? 20.0 : 8.0;
-            int suggestedAdd = (int) Math.ceil(totalBookings * predictedIncrease / 100 / 10.0); // chia nhỏ cho dễ đọc
+            // Xe cần thêm (1 xe cho mỗi 10 lượt thuê, min 1 nếu có thuê)
+            int suggestedAdd = recentRentals > 0
+                    ? (int) Math.ceil(recentRentals / 10.0)
+                    : 0;
+
+            String reasoning = String.format(
+                    "Trong 30 ngày gần đây có %d lượt thuê (so với %d lượt trong tháng trước).",
+                    recentRentals, previousRentals
+            );
 
             stationForecasts.add(AIForecastResponse.StationDemandForecast.builder()
                     .stationId(s.getId())
                     .stationName(s.getName())
-                    .predictedDemandIncrease(predictedIncrease)
-                    .suggestedAdditionalVehicles(Math.max(suggestedAdd, 1))
-                    .reasoning("Dựa trên " + totalBookings + " lượt thuê trong 30 ngày gần đây.")
+                    .predictedDemandIncrease(Math.max(predictedIncrease, 0))
+                    .suggestedAdditionalVehicles(suggestedAdd)
+                    .reasoning(reasoning)
                     .build());
         }
 
         AIForecastResponse.PeakHourAnalysis peak = analyzePeakHours();
 
         List<String> suggestions = List.of(
-                "Xem xét bổ sung thêm xe điện nhỏ tại các trạm đông dân cư.",
-                "Cân nhắc mở thêm trạm tại khu vực có lưu lượng thuê cao.",
-                "Tăng tần suất bảo trì trong giờ thấp điểm để tối ưu vận hành."
+                "Tăng cường thêm xe tại các trạm có tăng trưởng > 20%.",
+                "Giảm số xe nhàn rỗi ở các trạm có nhu cầu thấp (0 lượt thuê).",
+                "Theo dõi giờ cao điểm để bố trí bảo trì hợp lý."
         );
 
         return AIForecastResponse.builder()
-                .forecastPeriod("Next 30 days")
+                .forecastPeriod("Next 30 days (AI-based on real billings)")
                 .stationForecasts(stationForecasts)
                 .fleetExpansionSuggestions(suggestions)
                 .peakHourAnalysis(peak)
                 .build();
     }
+
     public AIForecastResponse.PeakHourAnalysis analyzePeakHours() {
         Instant thirtyDaysAgo = Instant.now().minus(30, ChronoUnit.DAYS);
-        List<Object[]> results = bookingRepository.countBookingsByHour(thirtyDaysAgo);
+        List<Object[]> results = billingRepository.countBookingsByHour(thirtyDaysAgo);
 
         Map<Integer, Long> hourCounts = new LinkedHashMap<>();
         for (Object[] row : results) {
@@ -88,14 +101,12 @@ public class AIForecastService {
                     .build();
         }
 
-        // Top 3 giờ cao điểm
         List<String> peakHours = hourCounts.entrySet().stream()
                 .sorted(Map.Entry.<Integer, Long>comparingByValue().reversed())
                 .limit(3)
                 .map(e -> String.format("%02d:00-%02d:00", e.getKey(), e.getKey() + 1))
                 .toList();
 
-        // Top 3 giờ thấp điểm
         List<String> lowDemandHours = hourCounts.entrySet().stream()
                 .sorted(Map.Entry.<Integer, Long>comparingByValue())
                 .limit(3)
@@ -106,13 +117,9 @@ public class AIForecastService {
                 .peakHours(peakHours)
                 .lowDemandHours(lowDemandHours)
                 .redistributionSuggestion(
-                        "Tăng số lượng xe sẵn có trong các khung " + String.join(", ", peakHours) +
-                                " và giảm bảo trì trong các khung " + String.join(", ", lowDemandHours)
+                        "Tăng xe sẵn có trong khung " + String.join(", ", peakHours) +
+                                " và giảm bảo trì trong khung " + String.join(", ", lowDemandHours)
                 )
                 .build();
     }
-
-
-
 }
-
