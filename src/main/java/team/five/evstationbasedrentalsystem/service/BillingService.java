@@ -135,7 +135,6 @@ public class BillingService {
         }
 
         // ✅ Ghi nhận thời điểm bắt đầu thuê
-        billing.setStartDay(Instant.now());
         billing.setActualPickupAt(Instant.now());
 
         billing.setStatus(BillingStatus.RENTING);
@@ -196,7 +195,7 @@ public class BillingService {
 
         billing.setStatus(BillingStatus.DONE);
         billing.setActualReturnAt(Instant.now());
-        billing.setEndDay(Instant.now());
+
 
         Vehicle v = billing.getVehicle();
         v.setStatus(VehicleStatus.MAINTENANCE);
@@ -231,7 +230,7 @@ public class BillingService {
 
         billing.setStatus(BillingStatus.DONE);
         // ✅ Thêm thời điểm kết thúc
-        billing.setEndDay(Instant.now());
+        billing.setActualReturnAt(Instant.now());
 
         Vehicle v = billing.getVehicle();
         v.setStatus(VehicleStatus.AVAILABLE);

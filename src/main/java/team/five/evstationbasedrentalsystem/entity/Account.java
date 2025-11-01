@@ -1,5 +1,6 @@
 package team.five.evstationbasedrentalsystem.entity;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
@@ -91,10 +92,3 @@ public class Account {
     @JsonIgnoreProperties({"staff", "vehicles"})
     private Station station;
 }
-
-
-
-
-
-
-
