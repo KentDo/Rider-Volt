@@ -18,8 +18,8 @@ public class AdminBillingResponse {
     private String renterPhone;
     private Long vehicleId;
     private String vehicleModel;
-    private String vehicleLicensePlate;
-    private String vehiclePhotoUrl;
+    private String vehicleLicensePlate;  // ✅ thêm
+    private String vehiclePhotoUrl;      // ✅ thêm
     private BigDecimal pricePerDay;
     private Integer rentedDay;
     private BigDecimal totalCost;
@@ -39,11 +39,18 @@ public class AdminBillingResponse {
         this.renterName = billing.getRenter().getName();
         this.renterEmail = billing.getRenter().getEmail();
         this.renterPhone = billing.getRenter().getPhone();
-        this.vehicleId = billing.getVehicle().getId();
-        this.vehicleModel = billing.getVehicle().getModel().getName();
-        this.pricePerDay = billing.getVehicle().getModel().getPricePerDay();
+
+        if (billing.getVehicle() != null) {
+            this.vehicleId = billing.getVehicle().getId();
+            this.vehicleModel = billing.getVehicle().getModel().getName();
+            this.vehicleLicensePlate = billing.getVehicle().getCode(); // ✅ biển số
+            this.vehiclePhotoUrl = billing.getVehicle().getModel().getPhotoUrl(); // ✅ ảnh
+            this.pricePerDay = billing.getVehicle().getModel().getPricePerDay();
+        }
+
         this.rentedDay = billing.getRentedDay();
-        this.totalCost = billing.getVehicle().getModel().getPricePerDay().multiply(BigDecimal.valueOf(billing.getRentedDay()));
+        this.totalCost = billing.getVehicle().getModel().getPricePerDay()
+                .multiply(BigDecimal.valueOf(billing.getRentedDay()));
         this.bookingTime = billing.getBookingTime();
         this.plannedStartDate = billing.getPlannedStartDate();
         this.plannedEndDate = billing.getPlannedEndDate();

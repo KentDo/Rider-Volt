@@ -18,6 +18,7 @@ public class StaffBillingResponse {
     private String renterEmail;
     private Long vehicleId;
     private String vehicleModel;
+    private String vehicleLicensePlate;  // ✅ thêm
     private Long stationId;
     private String stationName;
     private Integer rentedDay;
@@ -37,13 +38,18 @@ public class StaffBillingResponse {
         this.renterId = billing.getRenter().getId();
         this.renterName = billing.getRenter().getName();
         this.renterEmail = billing.getRenter().getEmail();
-        this.vehicleId = billing.getVehicle().getId();
-        this.vehicleModel = billing.getVehicle().getModel().getName();
-        Station station = billing.getVehicle().getStation();
-        if (station != null) {
-            this.stationId = station.getId();
-            this.stationName = station.getName();
+
+        if (billing.getVehicle() != null) {
+            this.vehicleId = billing.getVehicle().getId();
+            this.vehicleModel = billing.getVehicle().getModel().getName();
+            this.vehicleLicensePlate = billing.getVehicle().getCode(); // ✅ biển số
+            Station station = billing.getVehicle().getStation();
+            if (station != null) {
+                this.stationId = station.getId();
+                this.stationName = station.getName();
+            }
         }
+
         this.rentedDay = billing.getRentedDay();
         this.bookingTime = billing.getBookingTime();
         this.plannedStartDate = billing.getPlannedStartDate();

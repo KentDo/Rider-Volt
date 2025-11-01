@@ -3,8 +3,9 @@ package team.five.evstationbasedrentalsystem.dto.response.billing;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import team.five.evstationbasedrentalsystem.entity.Billing;
-import team.five.evstationbasedrentalsystem.enums.BillingStatus;
 import team.five.evstationbasedrentalsystem.entity.Station;
+import team.five.evstationbasedrentalsystem.enums.BillingStatus;
+
 import java.time.Instant;
 import java.time.LocalDate;
 
@@ -13,8 +14,9 @@ import java.time.LocalDate;
 public class RenterBillingResponse {
     private Long id;
     private String renterName;
-    private String vehicleCode;
+    private String vehicleLicensePlate;  // ✅ đổi từ vehicleCode
     private String vehicleModel;
+    private String vehiclePhotoUrl;      // ✅ thêm
     private Long stationId;
     private String stationName;
     private Integer rentedDay;
@@ -32,13 +34,18 @@ public class RenterBillingResponse {
     public RenterBillingResponse(Billing billing) {
         this.id = billing.getId();
         this.renterName = billing.getRenter().getName();
-        this.vehicleCode = billing.getVehicle().getCode();
-        this.vehicleModel = billing.getVehicle().getModel().getName();
-        Station station = billing.getVehicle().getStation();
-        if (station != null) {
-            this.stationId = station.getId();
-            this.stationName = station.getName();
+
+        if (billing.getVehicle() != null) {
+            this.vehicleLicensePlate = billing.getVehicle().getCode(); // ✅ biển số
+            this.vehicleModel = billing.getVehicle().getModel().getName();
+            this.vehiclePhotoUrl = billing.getVehicle().getModel().getPhotoUrl();
+            Station station = billing.getVehicle().getStation();
+            if (station != null) {
+                this.stationId = station.getId();
+                this.stationName = station.getName();
+            }
         }
+
         this.rentedDay = billing.getRentedDay();
         this.bookingTime = billing.getBookingTime();
         this.plannedStartDate = billing.getPlannedStartDate();
