@@ -7,7 +7,6 @@ import team.five.evstationbasedrentalsystem.dto.response.AccountResponse;
 import team.five.evstationbasedrentalsystem.dto.response.RenterInfoResponse;
 import team.five.evstationbasedrentalsystem.entity.Account;
 import team.five.evstationbasedrentalsystem.enums.AccountRole;
-import team.five.evstationbasedrentalsystem.enums.AccountStatus;
 import team.five.evstationbasedrentalsystem.exception.ConflictException;
 import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
 import team.five.evstationbasedrentalsystem.repository.AccountRepository;
@@ -24,7 +23,7 @@ public class AccountService {
      * Staff can only update RENTER accounts, not other staff or admin accounts
      */
     @Transactional
-    public AccountResponse updateAccountStatusForStaff(Long accountId, AccountStatus status, Long staffId) {
+    public AccountResponse updateAccountStatusForStaff(Long accountId, String status, Long staffId) {
         // Verify staff exists
         accountRepository.findById(staffId)
                 .orElseThrow(() -> new ResourceNotFoundException("Staff not found with id: " + staffId));

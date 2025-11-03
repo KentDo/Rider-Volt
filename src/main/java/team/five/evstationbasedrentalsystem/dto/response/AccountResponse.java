@@ -5,7 +5,6 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import team.five.evstationbasedrentalsystem.entity.Account;
 import team.five.evstationbasedrentalsystem.enums.AccountRole;
-import team.five.evstationbasedrentalsystem.enums.AccountStatus;
 
 @Data
 @NoArgsConstructor
@@ -34,7 +33,7 @@ public class AccountResponse {
         example = "ACTIVE",
         allowableValues = {"ACTIVE", "INACTIVE", "VERIFIED"}
     )
-    private AccountStatus status;
+    private String status;
 
     public AccountResponse(Account account) {
         this.id = account.getId();

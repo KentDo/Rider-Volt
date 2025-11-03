@@ -4,7 +4,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import team.five.evstationbasedrentalsystem.entity.Account;
-import team.five.evstationbasedrentalsystem.enums.AccountStatus;
 
 @Data
 @NoArgsConstructor
@@ -36,7 +35,7 @@ public class RenterInfoResponse {
         example = "ACTIVE",
         allowableValues = {"ACTIVE", "INACTIVE", "VERIFIED"}
     )
-    private AccountStatus status;
+    private String status;
 
     @Schema(description = "Phone verification status", example = "true")
     private boolean phoneVerified;

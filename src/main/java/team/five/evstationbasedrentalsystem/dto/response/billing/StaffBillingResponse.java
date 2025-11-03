@@ -19,6 +19,7 @@ public class StaffBillingResponse {
     private Long vehicleId;
     private String vehicleModel;
     private String vehicleLicensePlate;  // ✅ thêm
+    private Long modelId; // ✅ modelId khi chưa gán xe
     private Long stationId;
     private String stationName;
     private Integer rentedDay;
@@ -29,6 +30,8 @@ public class StaffBillingResponse {
     private Instant actualReturnAt;
     private String preImage;
     private String finalImage;
+    private String contractBeforeImage;
+    private String contractAfterImage;
     private BillingStatus status;
     private Double penaltyCost;
     private String note;
@@ -38,6 +41,7 @@ public class StaffBillingResponse {
         this.renterId = billing.getRenter().getId();
         this.renterName = billing.getRenter().getName();
         this.renterEmail = billing.getRenter().getEmail();
+        this.modelId = billing.getModelId(); // ✅ modelId được lưu khi tạo billing
 
         if (billing.getVehicle() != null) {
             this.vehicleId = billing.getVehicle().getId();
@@ -48,6 +52,11 @@ public class StaffBillingResponse {
                 this.stationId = station.getId();
                 this.stationName = station.getName();
             }
+        } else {
+            // Trường hợp chưa gán xe, có thể lấy thông tin model từ modelId nếu cần
+            this.vehicleId = null;
+            this.vehicleModel = null;
+            this.vehicleLicensePlate = null;
         }
 
         this.rentedDay = billing.getRentedDay();
@@ -58,6 +67,8 @@ public class StaffBillingResponse {
         this.actualReturnAt = billing.getActualReturnAt();
         this.preImage = billing.getPreImage();
         this.finalImage = billing.getFinalImage();
+        this.contractBeforeImage = billing.getContractBeforeImage();
+        this.contractAfterImage = billing.getContractAfterImage();
         this.status = billing.getStatus();
         this.penaltyCost = billing.getPenaltyCost();
         this.note = billing.getNote();

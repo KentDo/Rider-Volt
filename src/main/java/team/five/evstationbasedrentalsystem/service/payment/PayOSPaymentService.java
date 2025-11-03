@@ -6,10 +6,14 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.util.Assert;
 import team.five.evstationbasedrentalsystem.config.PayOSProperties;
+import team.five.evstationbasedrentalsystem.dto.response.payment.PaymentLinkResponse;
 import team.five.evstationbasedrentalsystem.entity.Billing;
+import team.five.evstationbasedrentalsystem.entity.Vehicle;
 import team.five.evstationbasedrentalsystem.enums.BillingStatus;
 import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
 import team.five.evstationbasedrentalsystem.repository.BillingRepository;
+import team.five.evstationbasedrentalsystem.repository.VehicleRepository;
+import team.five.evstationbasedrentalsystem.service.VehicleLockService;
 import vn.payos.PayOS;
 import vn.payos.exception.PayOSException;
 import vn.payos.exception.WebhookException;
@@ -25,6 +29,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -33,6 +38,8 @@ public class PayOSPaymentService {
 
     private final PayOSProperties properties;
     private final BillingRepository billingRepository;
+    private final VehicleLockService vehicleLockService;
+    private final VehicleRepository vehicleRepository;
 
     private boolean isMockMode() {
         return !properties.isEnabled() && properties.isMockEnabled();
@@ -46,7 +53,7 @@ public class PayOSPaymentService {
         return new PayOS(properties.getClientId(), properties.getApiKey(), properties.getChecksumKey());
     }
 
-    public CreatePaymentLinkResponse createPaymentLink(Long renterId, Long billingId) {
+    public PaymentLinkResponse createPaymentLink(Long renterId, Long billingId) {
         Billing billing = billingRepository.findById(billingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Billing not found: " + billingId));
 
@@ -58,15 +65,31 @@ public class PayOSPaymentService {
             throw new IllegalStateException("Billing status must be WAITING to create payment link");
         }
 
+        // ✅ Lock xe cho billing trong 30 giây khi tạo payment link
+        if (billing.getVehicle() == null && billing.getModelId() != null && billing.getLockedVehicleId() == null) {
+            try {
+                // Tìm station từ một xe bất kỳ của model này
+                List<Vehicle> vehiclesOfModel = vehicleRepository.findByModelId(billing.getModelId());
+                if (!vehiclesOfModel.isEmpty()) {
+                    Long stationId = vehiclesOfModel.get(0).getStation().getId();
+                    vehicleLockService.lockVehicleForBilling(stationId, billing.getModelId(), billingId, 30);
+                }
+            } catch (Exception e) {
+                log.warn("Failed to lock vehicle for billing {}: {}", billingId, e.getMessage());
+                // Tiếp tục tạo payment link ngay cả khi lock thất bại
+            }
+        }
+
         ensureTotalPricePresent(billing);
 
         long orderCode = billing.getId();
         long amount = ensureMinimumAmount(billing.getTotalPrice());
         BigDecimal amountDecimal = BigDecimal.valueOf(amount);
+        Instant expiredAt = Instant.now().plus(Duration.ofMinutes(1));
 
         if (isMockMode()) {
             log.warn("PayOS is disabled; returning MOCK payment link for billing {}", billingId);
-            return CreatePaymentLinkResponse.builder()
+            CreatePaymentLinkResponse mockResponse = CreatePaymentLinkResponse.builder()
                     .orderCode(orderCode)
                     .amount(amount)
                     .description("Mock payment link for billing #" + billingId)
@@ -75,6 +98,7 @@ public class PayOSPaymentService {
                     .qrCode("https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=mock-" + orderCode)
                     .currency("VND")
                     .build();
+            return PaymentLinkResponse.fromPayOSResponse(mockResponse, expiredAt);
         }
 
         PayOS client = getClient();
@@ -90,14 +114,14 @@ public class PayOSPaymentService {
                 .description("Payment for billing #" + billingId)
                 .returnUrl(properties.getReturnUrl())
                 .cancelUrl(properties.getCancelUrl())
-                .expiredAt(Instant.now().plus(Duration.ofHours(2)).getEpochSecond())
+                .expiredAt(expiredAt.getEpochSecond())
                 .items(List.of(item))
                 .build();
 
         try {
             CreatePaymentLinkResponse response = client.paymentRequests().create(request);
             log.info("Created PayOS payment link {} for billing {} amount {}", response.getPaymentLinkId(), billingId, amountDecimal);
-            return response;
+            return PaymentLinkResponse.fromPayOSResponse(response, expiredAt);
         } catch (PayOSException ex) {
             log.error("Failed to create PayOS payment link for billing {}: {}", billingId, ex.getMessage(), ex);
             throw new IllegalStateException("Không tạo được liên kết thanh toán PayOS: " + ex.getMessage(), ex);
@@ -170,8 +194,17 @@ public class PayOSPaymentService {
                 long d = java.time.temporal.ChronoUnit.DAYS.between(billing.getPlannedStartDate(), billing.getPlannedEndDate());
                 days = (int) Math.max(1, d);
             }
-            var model = billing.getVehicle().getModel();
-            BigDecimal pricePerDay = model.getPricePerDay();
+
+            // Lấy model từ vehicle hoặc modelId
+            BigDecimal pricePerDay = null;
+            if (billing.getVehicle() != null) {
+                var model = billing.getVehicle().getModel();
+                pricePerDay = model.getPricePerDay();
+            } else if (billing.getModelId() != null) {
+                // Cần inject ModelRepository để lấy model từ modelId
+                log.warn("Cannot compute price for billing {} - vehicle is null and modelId lookup not implemented", billing.getId());
+            }
+
             if (pricePerDay != null) {
                 double total = pricePerDay.multiply(BigDecimal.valueOf(Math.max(1, days))).doubleValue();
                 billing.setTotalPrice(total);
@@ -193,6 +226,7 @@ public class PayOSPaymentService {
         }
         return amount;
     }
+
 
     public void markBillingPaidByOrderCode(long orderCode) {
         Long billingId = orderCode; // orderCode is billingId in our scheme

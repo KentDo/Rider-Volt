@@ -17,6 +17,7 @@ public class RenterBillingResponse {
     private String vehicleLicensePlate;  // ✅ đổi từ vehicleCode
     private String vehicleModel;
     private String vehiclePhotoUrl;      // ✅ thêm
+    private Long modelId; // ✅ modelId khi chưa gán xe
     private Long stationId;
     private String stationName;
     private Integer rentedDay;
@@ -27,6 +28,8 @@ public class RenterBillingResponse {
     private Instant actualReturnAt;
     private String preImage;
     private String finalImage;
+    private String contractBeforeImage;
+    private String contractAfterImage;
     private BillingStatus status;
     private Double totalCost;
     private String note;
@@ -34,6 +37,7 @@ public class RenterBillingResponse {
     public RenterBillingResponse(Billing billing) {
         this.id = billing.getId();
         this.renterName = billing.getRenter().getName();
+        this.modelId = billing.getModelId(); // ✅ modelId được lưu khi tạo billing
 
         if (billing.getVehicle() != null) {
             this.vehicleLicensePlate = billing.getVehicle().getCode(); // ✅ biển số
@@ -54,6 +58,8 @@ public class RenterBillingResponse {
         this.actualReturnAt = billing.getActualReturnAt();
         this.preImage = billing.getPreImage();
         this.finalImage = billing.getFinalImage();
+        this.contractBeforeImage = billing.getContractBeforeImage();
+        this.contractAfterImage = billing.getContractAfterImage();
         this.status = billing.getStatus();
         this.totalCost = billing.getTotalPrice();
         this.note = billing.getNote();

@@ -6,7 +6,6 @@ import org.springframework.stereotype.Service;
 import team.five.evstationbasedrentalsystem.dto.request.RegisterRequest;
 import team.five.evstationbasedrentalsystem.entity.Account;
 import team.five.evstationbasedrentalsystem.enums.AccountRole;
-import team.five.evstationbasedrentalsystem.enums.AccountStatus;
 import team.five.evstationbasedrentalsystem.repository.AccountRepository;
 
 @Service
@@ -24,10 +23,10 @@ public class AuthService {
         account.setEmail(req.getEmail());
         account.setPhone(req.getPhone());
         account.setPassword(encoder.encode(req.getPassword()));
-        account.setStatus(AccountStatus.INACTIVE);
+        account.setStatus("INACTIVE");
         // Luôn set role là RENTER khi đăng ký
         account.setRole(AccountRole.RENTER);
-        account.setStatus(AccountStatus.INACTIVE);
+        account.setStatus("INACTIVE");
         accountRepository.save(account);
         return account.getId();
     }

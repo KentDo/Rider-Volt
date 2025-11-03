@@ -12,9 +12,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import team.five.evstationbasedrentalsystem.dto.request.payment.CreatePaymentLinkRequest;
+import team.five.evstationbasedrentalsystem.dto.response.payment.PaymentLinkResponse;
 import team.five.evstationbasedrentalsystem.security.CustomAccountPrincipal;
 import team.five.evstationbasedrentalsystem.service.payment.PayOSPaymentService;
-import vn.payos.model.v2.paymentRequests.CreatePaymentLinkResponse;
 import vn.payos.model.webhooks.WebhookData;
 
 import java.util.Map;
@@ -29,12 +29,12 @@ public class PaymentController {
     private final team.five.evstationbasedrentalsystem.config.PayOSProperties payOSProperties;
 
     @PostMapping("/create")
-    @Operation(summary = "Create PayOS payment link (RENTER)", description = "Requires renter JWT; provide billingId in body. Returns PayOS checkout payload.")
+    @Operation(summary = "Create PayOS payment link (RENTER)", description = "Requires renter JWT; provide billingId in body. Returns PayOS checkout payload with expiration time (1 minute from creation).")
     @PreAuthorize("hasRole('RENTER')")
-    public ResponseEntity<CreatePaymentLinkResponse> createPaymentLink(
+    public ResponseEntity<PaymentLinkResponse> createPaymentLink(
             @AuthenticationPrincipal CustomAccountPrincipal principal,
             @Valid @RequestBody CreatePaymentLinkRequest request) {
-        CreatePaymentLinkResponse resp = payOSPaymentService.createPaymentLink(principal.getId(), request.getBillingId());
+        PaymentLinkResponse resp = payOSPaymentService.createPaymentLink(principal.getId(), request.getBillingId());
         return ResponseEntity.ok(resp);
     }
 
