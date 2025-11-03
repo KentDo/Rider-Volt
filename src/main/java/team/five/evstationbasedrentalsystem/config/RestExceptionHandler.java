@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -16,6 +17,11 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MultipartException;
+import team.five.evstationbasedrentalsystem.exception.BusinessValidationException;
+import team.five.evstationbasedrentalsystem.exception.ConflictException;
+import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
+import team.five.evstationbasedrentalsystem.service.InvalidOtpException;
+import team.five.evstationbasedrentalsystem.service.TooManyRequestsException;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.sql.SQLTransientConnectionException;
@@ -23,14 +29,9 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import team.five.evstationbasedrentalsystem.exception.BusinessValidationException;
-import team.five.evstationbasedrentalsystem.exception.ConflictException;
-import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
-import team.five.evstationbasedrentalsystem.service.InvalidOtpException;
-import team.five.evstationbasedrentalsystem.service.SmsSendException;
-import team.five.evstationbasedrentalsystem.service.TooManyRequestsException;
-import org.springframework.transaction.CannotCreateTransactionException;
-
+/**
+ * Global REST exception handler — cleaned version (OTP + Twilio removed)
+ */
 @ControllerAdvice
 public class RestExceptionHandler {
 
@@ -80,11 +81,6 @@ public class RestExceptionHandler {
         return build(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage(), request);
     }
 
-    @ExceptionHandler(SmsSendException.class)
-    public ResponseEntity<Object> handleSmsSend(SmsSendException ex, HttpServletRequest request) {
-        return build(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), request);
-    }
-
     @ExceptionHandler(ConflictException.class)
     public ResponseEntity<Object> handleConflict(ConflictException ex, HttpServletRequest request) {
         return build(HttpStatus.CONFLICT, ex.getMessage(), request);
@@ -103,14 +99,14 @@ public class RestExceptionHandler {
     @ExceptionHandler({DataAccessResourceFailureException.class, CannotCreateTransactionException.class,
             JDBCConnectionException.class, SQLTransientConnectionException.class})
     public ResponseEntity<Object> handleDatabaseUnavailable(Exception ex, HttpServletRequest request) {
-        // Map DB connectivity issues to 503 so clients know it's a temporary service issue
-        return build(HttpStatus.SERVICE_UNAVAILABLE, "Service temporarily unavailable: database connectivity issue", request);
+        return build(HttpStatus.SERVICE_UNAVAILABLE,
+                "Service temporarily unavailable: database connectivity issue", request);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException ex, HttpServletRequest request) {
         String message = "Malformed JSON request";
-        if (ex.getMessage().contains("end-of-input")) {
+        if (ex.getMessage() != null && ex.getMessage().contains("end-of-input")) {
             message = "Invalid JSON: Unexpected end of input - Please check if the request body is complete";
         }
         return build(HttpStatus.BAD_REQUEST, message, request);
