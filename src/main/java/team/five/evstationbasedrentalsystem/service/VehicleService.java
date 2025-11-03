@@ -72,21 +72,34 @@ public class VehicleService {
         Vehicle vehicle = vehicleRepository.findById(vehicleId)
                 .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found with id: " + vehicleId));
 
-        vehicle.setCode(request.getCode());
+        VehicleStatus status = vehicle.getStatus();
 
-        if (request.getModelId() != null) {
-            Model model = modelRepository.findById(request.getModelId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Model not found with id: " + request.getModelId()));
-            vehicle.setModel(model);
+        // 🔒 Chặn các thao tác không hợp lệ tùy theo trạng thái xe
+        if (status == VehicleStatus.RENTED || status == VehicleStatus.RESERVED) {
+            // 🚫 Không cho phép đổi trạm hoặc biển số khi xe đang được thuê hoặc giữ chỗ
+            if (request.getStationId() != null || (request.getCode() != null && !request.getCode().isBlank())) {
+                throw new IllegalStateException("Cannot update station or code while vehicle is rented or reserved.");
+            }
+        } else if (status == VehicleStatus.MAINTENANCE) {
+            // 🚫 Xe đang bảo trì: không đổi biển số
+            if (request.getCode() != null && !request.getCode().isBlank()) {
+                throw new IllegalStateException("Cannot update vehicle code while under maintenance.");
+            }
         }
 
+        // ✅ Cập nhật biển số
+        if (request.getCode() != null && !request.getCode().isBlank()) {
+            vehicle.setCode(request.getCode());
+        }
+
+        // ✅ Cập nhật trạm
         if (request.getStationId() != null) {
             Station station = stationRepository.findById(request.getStationId())
                     .orElseThrow(() -> new ResourceNotFoundException("Station not found with id: " + request.getStationId()));
             vehicle.setStation(station);
         }
 
-        // ✅ Cập nhật pin nếu có
+        // ✅ Cập nhật pin
         if (request.getCurrentPin() != null) {
             vehicle.setCurrentPin(request.getCurrentPin());
         }
@@ -94,6 +107,8 @@ public class VehicleService {
         Vehicle updatedVehicle = vehicleRepository.save(vehicle);
         return new VehicleResponse(updatedVehicle);
     }
+
+
 
     // ✅ DELETE (soft delete)
     @Transactional
