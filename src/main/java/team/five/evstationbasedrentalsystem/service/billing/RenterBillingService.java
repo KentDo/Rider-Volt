@@ -13,7 +13,6 @@ import team.five.evstationbasedrentalsystem.dto.response.billing.RenterBillingRe
 import team.five.evstationbasedrentalsystem.entity.Account;
 import team.five.evstationbasedrentalsystem.entity.Billing;
 import team.five.evstationbasedrentalsystem.entity.Vehicle;
-import team.five.evstationbasedrentalsystem.enums.AccountStatus;
 import team.five.evstationbasedrentalsystem.enums.BillingStatus;
 import team.five.evstationbasedrentalsystem.enums.VehicleStatus;
 import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
@@ -48,7 +47,7 @@ public class RenterBillingService {
                 .orElseThrow(() -> new ResourceNotFoundException("Renter not found"));
 
         // Business rule: INACTIVE renter cannot create a rental
-        if (renter.getStatus() == AccountStatus.INACTIVE) {
+        if ("INACTIVE".equals(renter.getStatus())) {
             throw new org.springframework.web.server.ResponseStatusException(
                     org.springframework.http.HttpStatus.FORBIDDEN,
                     "Your account is INACTIVE and cannot create a rental. Please complete verification or contact support."
@@ -61,32 +60,33 @@ public class RenterBillingService {
             throw new IllegalArgumentException("Invalid planned start/end date");
         }
 
-        // Use existing repository method that returns List and take the first element safely
-    Vehicle vehicle = vehicleRepository.findByStationIdAndModelIdAndStatus(
+        // Kiểm tra có ít nhất 1 xe available cho model và station này
+        List<Vehicle> availableVehicles = vehicleRepository.findByStationIdAndModelIdAndStatusList(
                 request.getStationId(),
                 request.getModelId(),
-                VehicleStatus.AVAILABLE.name()
-
+                new String[]{VehicleStatus.AVAILABLE.name()}
         );
-    if (vehicle == null) {
-        throw new org.springframework.web.server.ResponseStatusException(
-            org.springframework.http.HttpStatus.CONFLICT,
-            "No AVAILABLE vehicle found for the given station and model"
-        );
-    }
 
+        if (availableVehicles.isEmpty()) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.CONFLICT,
+                "No AVAILABLE vehicle found for the given station and model"
+            );
+        }
 
-
+        // Lấy model để tính giá
+        Vehicle sampleVehicle = availableVehicles.get(0);
         long rentedDays = ChronoUnit.DAYS.between(request.getPlannedStartDate(), request.getPlannedEndDate());
         if (rentedDays < 1) rentedDays = 1;
 
-        BigDecimal pricePerDay = vehicle.getModel().getPricePerDay();
+        BigDecimal pricePerDay = sampleVehicle.getModel().getPricePerDay();
         BigDecimal totalPriceDecimal = pricePerDay.multiply(BigDecimal.valueOf(rentedDays));
         Double totalPrice = totalPriceDecimal.doubleValue();
 
         Billing billing = new Billing();
         billing.setRenter(renter);
-        billing.setVehicle(vehicle);
+        billing.setModelId(request.getModelId()); // Chỉ lưu modelId, chưa gán xe cụ thể
+        billing.setVehicle(null); // Xe sẽ được gán khi thanh toán
         billing.setRentedDay((int) rentedDays);
         billing.setBookingTime(Instant.now());
         billing.setPlannedStartDate(request.getPlannedStartDate());

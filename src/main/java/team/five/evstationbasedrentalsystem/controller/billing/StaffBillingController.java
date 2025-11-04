@@ -13,6 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import team.five.evstationbasedrentalsystem.dto.request.billing.BillingFinalImageUpdateRequest;
 import team.five.evstationbasedrentalsystem.dto.request.billing.BillingPreImageUpdateRequest;
@@ -168,7 +169,8 @@ public class StaffBillingController {
 
     @PostMapping(value = "/{id}/check-in", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('STAFF')")
-    @Operation(summary = "Check-in by billing id", description = "Scan QR (billing id) or enter id to move PAYED -> RENTING; optionally set preImage.")
+    @Operation(summary = "Check-in by billing id",
+               description = "Scan QR (billing id) or enter id to move PAYED -> RENTING; optionally set preImage and contract images.")
     public ResponseEntity<StaffBillingResponse> checkInById(
             @PathVariable("id") Long billingId,
             @ModelAttribute StaffCheckInRequest body,
@@ -177,8 +179,34 @@ public class StaffBillingController {
         StaffBillingResponse resp = billingService.checkInForStaff(
                 billingId,
                 principal.getId(),
-                body != null ? body.getPreImage() : null
+                body != null ? body.getPreImage() : null,
+                body != null ? body.getContractBeforeImage() : null,
+                body != null ? body.getContractAfterImage() : null
         );
+        return ResponseEntity.ok(resp);
+    }
+
+    @PatchMapping(value = "/{id}/contract-before-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('STAFF')")
+    @Operation(summary = "Update contract before image", description = "Upload contract image before signing")
+    public ResponseEntity<StaffBillingResponse> updateContractBeforeImage(
+            @PathVariable("id") Long billingId,
+            @RequestParam("contractBeforeImage") MultipartFile contractBeforeImage,
+            @AuthenticationPrincipal CustomAccountPrincipal principal
+    ) {
+        StaffBillingResponse resp = billingService.updateContractBeforeImageForStaff(billingId, contractBeforeImage, principal.getId());
+        return ResponseEntity.ok(resp);
+    }
+
+    @PatchMapping(value = "/{id}/contract-after-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('STAFF')")
+    @Operation(summary = "Update contract after image", description = "Upload contract image after signing")
+    public ResponseEntity<StaffBillingResponse> updateContractAfterImage(
+            @PathVariable("id") Long billingId,
+            @RequestParam("contractAfterImage") MultipartFile contractAfterImage,
+            @AuthenticationPrincipal CustomAccountPrincipal principal
+    ) {
+        StaffBillingResponse resp = billingService.updateContractAfterImageForStaff(billingId, contractAfterImage, principal.getId());
         return ResponseEntity.ok(resp);
     }
 

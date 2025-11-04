@@ -20,6 +20,7 @@ import team.five.evstationbasedrentalsystem.repository.AccountRepository;
 import team.five.evstationbasedrentalsystem.repository.BillingRepository;
 import team.five.evstationbasedrentalsystem.repository.VehicleRepository;
 import team.five.evstationbasedrentalsystem.service.CloudinaryService;
+import team.five.evstationbasedrentalsystem.service.VehicleLockService;
 
 import java.time.Instant;
 import java.util.List;
@@ -31,6 +32,7 @@ public class BillingService {
     private final AccountRepository accountRepository;
     private final VehicleRepository vehicleRepository;
     private final ObjectProvider<CloudinaryService> cloudinaryServiceProvider;
+    private final VehicleLockService vehicleLockService;
 
     public List<StaffBillingResponse> getBillingsForStaffStation(Long staffId) {
         Account staff = accountRepository.findById(staffId)
@@ -39,7 +41,7 @@ public class BillingService {
         if (station == null) {
             throw new ResourceNotFoundException("Staff not assigned to any station");
         }
-        List<Billing> billings = billingRepository.findByVehicle_Station_Id(station.getId());
+        List<Billing> billings = billingRepository.findByStationIdIncludingUnassigned(station.getId());
         return billings.stream().map(StaffBillingResponse::new).toList();
     }
 
@@ -55,8 +57,21 @@ public class BillingService {
         Billing billing = billingRepository.findById(billingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Billing not found with id: " + billingId));
 
-        if (!billing.getVehicle().getStation().getId().equals(staffStation.getId()))
-            throw new ResourceNotFoundException("Billing not found in staff's station");
+        // Kiểm tra billing thuộc station của staff (có thể thông qua vehicle hoặc modelId)
+        if (billing.getVehicle() != null) {
+            if (!billing.getVehicle().getStation().getId().equals(staffStation.getId())) {
+                throw new ResourceNotFoundException("Billing not found in staff's station");
+            }
+        } else if (billing.getModelId() != null) {
+            // Kiểm tra xem station có model này không thông qua việc có xe của model này
+            Vehicle sampleVehicle = vehicleRepository.findByStationIdAndModelIdAndStatus(
+                    staffStation.getId(), billing.getModelId(), VehicleStatus.AVAILABLE.name());
+            if (sampleVehicle == null) {
+                throw new ResourceNotFoundException("Billing not found in staff's station");
+            }
+        } else {
+            throw new ResourceNotFoundException("Invalid billing - no vehicle or model information");
+        }
 
         billing.setPreImage(storeBillingAsset(billing, preImage, "billing_pre", true));
         Billing updatedBilling = billingRepository.save(billing);
@@ -75,10 +90,89 @@ public class BillingService {
         Billing billing = billingRepository.findById(billingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Billing not found with id: " + billingId));
 
-        if (!billing.getVehicle().getStation().getId().equals(staffStation.getId()))
-            throw new ResourceNotFoundException("Billing not found in staff's station");
+        // Kiểm tra billing thuộc station của staff (có thể thông qua vehicle hoặc modelId)
+        if (billing.getVehicle() != null) {
+            if (!billing.getVehicle().getStation().getId().equals(staffStation.getId())) {
+                throw new ResourceNotFoundException("Billing not found in staff's station");
+            }
+        } else if (billing.getModelId() != null) {
+            // Kiểm tra xem station có model này không thông qua việc có xe của model này
+            Vehicle sampleVehicle = vehicleRepository.findByStationIdAndModelIdAndStatus(
+                    staffStation.getId(), billing.getModelId(), VehicleStatus.AVAILABLE.name());
+            if (sampleVehicle == null) {
+                throw new ResourceNotFoundException("Billing not found in staff's station");
+            }
+        } else {
+            throw new ResourceNotFoundException("Invalid billing - no vehicle or model information");
+        }
 
         billing.setFinalImage(storeBillingAsset(billing, finalImage, "billing_final", true));
+        Billing updatedBilling = billingRepository.save(billing);
+        return new StaffBillingResponse(updatedBilling);
+    }
+
+    @Transactional
+    public StaffBillingResponse updateContractBeforeImageForStaff(Long billingId, MultipartFile contractBeforeImage, Long staffId) {
+        Account staffAccount = accountRepository.findById(staffId)
+                .orElseThrow(() -> new ResourceNotFoundException("Staff not found with id: " + staffId));
+
+        Station staffStation = staffAccount.getStation();
+        if (staffStation == null)
+            throw new ResourceNotFoundException("Staff is not assigned to any station");
+
+        Billing billing = billingRepository.findById(billingId)
+                .orElseThrow(() -> new ResourceNotFoundException("Billing not found with id: " + billingId));
+
+        // Kiểm tra billing thuộc station của staff (có thể thông qua vehicle hoặc modelId)
+        if (billing.getVehicle() != null) {
+            if (!billing.getVehicle().getStation().getId().equals(staffStation.getId())) {
+                throw new ResourceNotFoundException("Billing not found in staff's station");
+            }
+        } else if (billing.getModelId() != null) {
+            // Kiểm tra xem station có model này không thông qua việc có xe của model này
+            Vehicle sampleVehicle = vehicleRepository.findByStationIdAndModelIdAndStatus(
+                    staffStation.getId(), billing.getModelId(), VehicleStatus.AVAILABLE.name());
+            if (sampleVehicle == null) {
+                throw new ResourceNotFoundException("Billing not found in staff's station");
+            }
+        } else {
+            throw new ResourceNotFoundException("Invalid billing - no vehicle or model information");
+        }
+
+        billing.setContractBeforeImage(storeBillingAsset(billing, contractBeforeImage, "contract_before", true));
+        Billing updatedBilling = billingRepository.save(billing);
+        return new StaffBillingResponse(updatedBilling);
+    }
+
+    @Transactional
+    public StaffBillingResponse updateContractAfterImageForStaff(Long billingId, MultipartFile contractAfterImage, Long staffId) {
+        Account staffAccount = accountRepository.findById(staffId)
+                .orElseThrow(() -> new ResourceNotFoundException("Staff not found with id: " + staffId));
+
+        Station staffStation = staffAccount.getStation();
+        if (staffStation == null)
+            throw new ResourceNotFoundException("Staff is not assigned to any station");
+
+        Billing billing = billingRepository.findById(billingId)
+                .orElseThrow(() -> new ResourceNotFoundException("Billing not found with id: " + billingId));
+
+        // Kiểm tra billing thuộc station của staff (có thể thông qua vehicle hoặc modelId)
+        if (billing.getVehicle() != null) {
+            if (!billing.getVehicle().getStation().getId().equals(staffStation.getId())) {
+                throw new ResourceNotFoundException("Billing not found in staff's station");
+            }
+        } else if (billing.getModelId() != null) {
+            // Kiểm tra xem station có model này không thông qua việc có xe của model này
+            Vehicle sampleVehicle = vehicleRepository.findByStationIdAndModelIdAndStatus(
+                    staffStation.getId(), billing.getModelId(), VehicleStatus.AVAILABLE.name());
+            if (sampleVehicle == null) {
+                throw new ResourceNotFoundException("Billing not found in staff's station");
+            }
+        } else {
+            throw new ResourceNotFoundException("Invalid billing - no vehicle or model information");
+        }
+
+        billing.setContractAfterImage(storeBillingAsset(billing, contractAfterImage, "contract_after", true));
         Billing updatedBilling = billingRepository.save(billing);
         return new StaffBillingResponse(updatedBilling);
     }
@@ -95,14 +189,65 @@ public class BillingService {
         Billing billing = billingRepository.findById(billingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Billing not found with id: " + billingId));
 
-        if (!billing.getVehicle().getStation().getId().equals(staffStation.getId()))
-            throw new ResourceNotFoundException("Billing not found in staff's station");
-
         if (billing.getStatus() != BillingStatus.WAITING)
             throw new org.springframework.web.server.ResponseStatusException(
                     org.springframework.http.HttpStatus.CONFLICT,
                     "Only WAITING billings can be approved to PAYED"
             );
+
+        // Gán xe cụ thể từ modelId khi approve payment
+        if (billing.getVehicle() == null && billing.getModelId() != null) {
+            // Ưu tiên sử dụng xe đã được lock
+            if (billing.getLockedVehicleId() != null) {
+                Vehicle lockedVehicle = vehicleRepository.findById(billing.getLockedVehicleId()).orElse(null);
+                if (lockedVehicle != null && lockedVehicle.getStatus() == VehicleStatus.LOCKED) {
+                    vehicleLockService.unlockAndAssignVehicle(billingId);
+                } else {
+                    // Xe đã lock bị mất hoặc đã expired, tìm xe khác
+                    Vehicle availableVehicle = vehicleRepository.findByStationIdAndModelIdAndStatus(
+                            staffStation.getId(),
+                            billing.getModelId(),
+                            VehicleStatus.AVAILABLE.name()
+                    );
+
+                    if (availableVehicle == null) {
+                        throw new org.springframework.web.server.ResponseStatusException(
+                                org.springframework.http.HttpStatus.CONFLICT,
+                                "No AVAILABLE vehicle found for the given station and model"
+                        );
+                    }
+
+                    // Gán xe và cập nhật status xe thành RENTED
+                    billing.setVehicle(availableVehicle);
+                    availableVehicle.setStatus(VehicleStatus.RENTED);
+                    vehicleRepository.save(availableVehicle);
+                }
+            } else {
+                // Không có xe lock, tìm xe available
+                Vehicle availableVehicle = vehicleRepository.findByStationIdAndModelIdAndStatus(
+                        staffStation.getId(),
+                        billing.getModelId(),
+                        VehicleStatus.AVAILABLE.name()
+                );
+
+                if (availableVehicle == null) {
+                    throw new org.springframework.web.server.ResponseStatusException(
+                            org.springframework.http.HttpStatus.CONFLICT,
+                            "No AVAILABLE vehicle found for the given station and model"
+                    );
+                }
+
+                // Gán xe và cập nhật status xe thành RENTED
+                billing.setVehicle(availableVehicle);
+                availableVehicle.setStatus(VehicleStatus.RENTED);
+                vehicleRepository.save(availableVehicle);
+            }
+        }
+
+        // Kiểm tra xe thuộc station của staff
+        if (billing.getVehicle() != null && !billing.getVehicle().getStation().getId().equals(staffStation.getId())) {
+            throw new ResourceNotFoundException("Billing not found in staff's station");
+        }
 
         billing.setStatus(BillingStatus.PAYED);
         Billing updated = billingRepository.save(billing);
@@ -112,6 +257,13 @@ public class BillingService {
     /** ✅ Khi staff check-in: set startDay = Instant.now() */
     @Transactional
     public StaffBillingResponse checkInForStaff(Long billingId, Long staffId, MultipartFile preImage) {
+        return checkInForStaff(billingId, staffId, preImage, null, null);
+    }
+
+    /** ✅ Khi staff check-in với contract images: set startDay = Instant.now() */
+    @Transactional
+    public StaffBillingResponse checkInForStaff(Long billingId, Long staffId, MultipartFile preImage,
+                                               MultipartFile contractBeforeImage, MultipartFile contractAfterImage) {
         Account staffAccount = accountRepository.findById(staffId)
                 .orElseThrow(() -> new ResourceNotFoundException("Staff not found with id: " + staffId));
         Station staffStation = staffAccount.getStation();
@@ -120,6 +272,12 @@ public class BillingService {
 
         Billing billing = billingRepository.findById(billingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Billing not found with id: " + billingId));
+
+        if (billing.getVehicle() == null)
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.CONFLICT,
+                    "Cannot check-in billing without assigned vehicle"
+            );
 
         if (!billing.getVehicle().getStation().getId().equals(staffStation.getId()))
             throw new ResourceNotFoundException("Billing not found in staff's station");
@@ -130,8 +288,17 @@ public class BillingService {
                     "Only PAYED billings can be checked-in"
             );
 
+        // Upload các ảnh nếu có
         if (preImage != null && !preImage.isEmpty()) {
             billing.setPreImage(storeBillingAsset(billing, preImage, "billing_pre", true));
+        }
+
+        if (contractBeforeImage != null && !contractBeforeImage.isEmpty()) {
+            billing.setContractBeforeImage(storeBillingAsset(billing, contractBeforeImage, "contract_before", true));
+        }
+
+        if (contractAfterImage != null && !contractAfterImage.isEmpty()) {
+            billing.setContractAfterImage(storeBillingAsset(billing, contractAfterImage, "contract_after", true));
         }
 
         // ✅ Ghi nhận thời điểm bắt đầu thuê
@@ -218,6 +385,12 @@ public class BillingService {
 
         Billing billing = billingRepository.findById(billingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Billing not found with id: " + billingId));
+
+        if (billing.getVehicle() == null)
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.CONFLICT,
+                    "Cannot approve penalty for billing without assigned vehicle"
+            );
 
         if (!billing.getVehicle().getStation().getId().equals(staffStation.getId()))
             throw new ResourceNotFoundException("Billing not found in staff's station");

@@ -31,13 +31,25 @@ public class Billing {
     @JsonIgnoreProperties("billings")
     private Account renter;
 
-    /** Xe được thuê */
-    @NotNull
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "vehicle_id", nullable = false)
+    /** Xe được thuê - chỉ gán khi đã thanh toán */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "vehicle_id")
     @OnDelete(action = OnDeleteAction.CASCADE)
     @JsonIgnoreProperties("billings")
     private Vehicle vehicle;
+
+    /** Model ID được đặt - lưu tạm khi chưa thanh toán */
+    @NotNull
+    @Column(name = "model_id", nullable = false)
+    private Long modelId;
+
+    /** Xe được lock tạm thời khi tạo payment link */
+    @Column(name = "locked_vehicle_id")
+    private Long lockedVehicleId;
+
+    /** Thời điểm hết hạn lock xe */
+    @Column(name = "lock_expired_at")
+    private Instant lockExpiredAt;
 
     /** Số ngày thuê (default = 3) */
     @NotNull
@@ -58,6 +70,14 @@ public class Billing {
     /** Ảnh xe sau khi trả */
     @Column(name = "final_image")
     private String finalImage;
+
+    /** Ảnh hợp đồng trước khi ký */
+    @Column(name = "contract_before_image")
+    private String contractBeforeImage;
+
+    /** Ảnh hợp đồng sau khi ký */
+    @Column(name = "contract_after_image")
+    private String contractAfterImage;
 
     /** Tổng tiền thuê */
     @Column(name = "total_price")

@@ -15,6 +15,7 @@ import java.util.Optional;
 public interface VehicleRepository extends JpaRepository<Vehicle, Long> {
     List<Vehicle> findByStationIdAndStatus(Long stationId, VehicleStatus status);
     List<Vehicle> findByStationId(Long stationId);
+    List<Vehicle> findByModelId(Long modelId); // Thêm method để tìm xe theo model
     Long countByStationId(Long stationId);
 
     Long countByStatus(VehicleStatus status);
@@ -28,6 +29,11 @@ public interface VehicleRepository extends JpaRepository<Vehicle, Long> {
     @Query(value = "SELECT * FROM vehicles WHERE station_id = :stationId AND model_id = :modelId AND CAST(status AS text) = :status ORDER BY id LIMIT 1",
             nativeQuery = true)
     Vehicle findByStationIdAndModelIdAndStatus(@Param("stationId") Long stationId, @Param("modelId") Long modelId, @Param("status") String status);
+
+    // Native query to find list of vehicles by station, model and status
+    @Query(value = "SELECT * FROM vehicles WHERE station_id = :stationId AND model_id = :modelId AND CAST(status AS text) = ANY(:statusList)",
+            nativeQuery = true)
+    List<Vehicle> findByStationIdAndModelIdAndStatusList(@Param("stationId") Long stationId, @Param("modelId") Long modelId, @Param("statusList") String[] statusList);
 
     // JPA method to get vehicles by station and status for staff
 
