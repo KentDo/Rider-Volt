@@ -11,6 +11,12 @@ import team.five.evstationbasedrentalsystem.repository.AccountRepository;
 
 import java.util.Optional;
 
+/**
+ * Password reset service (OTP removed version)
+ *
+ * - Không còn gửi OTP qua SMS
+ * - Có thể mở rộng gửi link reset qua email hoặc xác minh giấy tờ
+ */
 @Service
 @RequiredArgsConstructor
 public class PasswordResetService {
@@ -22,11 +28,17 @@ public class PasswordResetService {
     }
 
     private final AccountRepository accountRepository;
-    private final PhoneOtpService phoneOtpService;
     private final PasswordEncoder passwordEncoder;
 
+    /**
+     * Gửi yêu cầu reset mật khẩu (giả lập)
+     * @param email email của người dùng
+     * @return trạng thái gửi yêu cầu
+     */
     public RequestResult sendResetOtp(String email) {
-        Optional<Account> accountOpt = accountRepository.findByEmailAndRole(email, AccountRole.RENTER.name());
+        Optional<Account> accountOpt =
+                accountRepository.findByEmailAndRole(email, AccountRole.RENTER.name());
+
         if (accountOpt.isEmpty()) {
             return RequestResult.ACCOUNT_NOT_FOUND;
         }
@@ -36,18 +48,20 @@ public class PasswordResetService {
             return RequestResult.PHONE_NOT_AVAILABLE;
         }
 
-        phoneOtpService.requestOtp(account.getId(), account.getPhone(), PhoneOtpService.PURPOSE_PASSWORD_RESET);
+        // ⚠️ OTP đã bị loại bỏ — chỉ ghi log demo
+        System.out.println("⚠️ OTP verification disabled. Simulating reset request for " + account.getEmail());
         return RequestResult.SENT;
     }
 
-    public void resetPassword(String email, String otp, String newPassword) {
+    /**
+     * Đặt lại mật khẩu trực tiếp (OTP bỏ qua)
+     */
+    public void resetPassword(String email, String ignoredOtp, String newPassword) {
         Account account = accountRepository.findByEmailAndRole(email, AccountRole.RENTER.name())
                 .orElseThrow(() -> new ResourceNotFoundException("Account not found"));
 
-        boolean valid = phoneOtpService.verifyOtp(account.getId(), otp, PhoneOtpService.PURPOSE_PASSWORD_RESET);
-        if (!valid) {
-            throw new InvalidOtpException("Invalid OTP code");
-        }
+        // ⚠️ OTP không còn dùng — luôn cho phép reset
+        System.out.println("⚠️ OTP disabled. Resetting password for " + account.getEmail());
 
         account.setPassword(passwordEncoder.encode(newPassword));
         accountRepository.save(account);
