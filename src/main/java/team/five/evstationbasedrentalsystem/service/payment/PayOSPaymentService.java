@@ -78,17 +78,28 @@ public class PayOSPaymentService {
             }
         }
 
-        // Lock xe cho billing trong 2 phút để tránh race condition
+        // Lock xe cho billing trong 1 phút để tránh race condition
         Vehicle lockedVehicle = null;
         if (billing.getVehicle() == null && billing.getModelId() != null && billing.getStationId() != null) {
-            try {
-                // Lock xe trong 2 phút (cùng thời gian với payment expiry)
-                lockedVehicle = vehicleLockService.lockVehicleForBilling(billing.getStationId(), billing.getModelId(), billingId, 120); // 120 seconds = 2 minutes
-                log.info("Vehicle locked for billing {}: vehicleId={}, code={}",
-                        billingId, lockedVehicle.getId(), lockedVehicle.getCode());
-            } catch (Exception e) {
-                log.error("Failed to lock vehicle for billing {}: {}", billingId, e.getMessage());
-                throw new IllegalStateException("No available vehicle found for the requested station and model: " + e.getMessage());
+            boolean hasActiveLock = billing.getLockedVehicleId() != null
+                    && billing.getLockExpiredAt() != null
+                    && billing.getLockExpiredAt().isAfter(Instant.now());
+
+            if (hasActiveLock) {
+                lockedVehicle = vehicleRepository.findById(billing.getLockedVehicleId()).orElse(null);
+            }
+
+            if (lockedVehicle == null) {
+                try {
+                    // Lock xe trong 1 phút (cùng thời gian với payment expiry)
+                    lockedVehicle = vehicleLockService.lockVehicleForBilling(
+                            billing.getStationId(), billing.getModelId(), billingId, 60); // 60 seconds = 1 minute
+                    log.info("Vehicle locked for billing {}: vehicleId={}, code={}",
+                            billingId, lockedVehicle.getId(), lockedVehicle.getCode());
+                } catch (Exception e) {
+                    log.error("Failed to lock vehicle for billing {}: {}", billingId, e.getMessage());
+                    throw new IllegalStateException("No available vehicle found for the requested station and model: " + e.getMessage());
+                }
             }
         }
 
@@ -104,7 +115,12 @@ public class PayOSPaymentService {
 
         // Use Vietnam timezone for expiredAt
         ZonedDateTime vietnamTime = ZonedDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
-        Instant expiredAt = vietnamTime.plus(Duration.ofMinutes(2)).toInstant();
+        Instant expiredAt = vietnamTime.plus(Duration.ofMinutes(1)).toInstant();
+
+        if (lockedVehicle != null) {
+            billing.setLockedVehicleId(lockedVehicle.getId());
+            billing.setLockExpiredAt(expiredAt);
+        }
 
         if (isMockMode()) {
             log.warn("PayOS is disabled; returning MOCK payment link for billing {}", billingId);
@@ -126,7 +142,9 @@ public class PayOSPaymentService {
             String vehicleInfo = lockedVehicle != null ?
                 String.format("Vehicle ID: %d, Code: %s", lockedVehicle.getId(), lockedVehicle.getCode()) : null;
 
-            return PaymentLinkResponse.fromPayOSResponse(mockResponse, expiredAt, vehicleInfo);
+            PaymentLinkResponse response = PaymentLinkResponse.fromPayOSResponse(mockResponse, expiredAt, vehicleInfo);
+            applyLockedVehicle(response, lockedVehicle);
+            return response;
         }
 
         PayOS client = getClient();
@@ -158,7 +176,9 @@ public class PayOSPaymentService {
             String vehicleInfo = lockedVehicle != null ?
                 String.format("Vehicle ID: %d, Code: %s", lockedVehicle.getId(), lockedVehicle.getCode()) : null;
 
-            return PaymentLinkResponse.fromPayOSResponse(response, expiredAt, vehicleInfo);
+            PaymentLinkResponse result = PaymentLinkResponse.fromPayOSResponse(response, expiredAt, vehicleInfo);
+            applyLockedVehicle(result, lockedVehicle);
+            return result;
         } catch (PayOSException ex) {
             log.error("Failed to create PayOS payment link for billing {}: {}", billingId, ex.getMessage(), ex);
             throw new IllegalStateException("Không tạo được liên kết thanh toán PayOS: " + ex.getMessage(), ex);
@@ -212,6 +232,21 @@ public class PayOSPaymentService {
             }
         }
         return null;
+    }
+
+    private void applyLockedVehicle(PaymentLinkResponse response, Vehicle lockedVehicle) {
+        if (response == null || lockedVehicle == null) {
+            return;
+        }
+        response.setLockedVehicleId(lockedVehicle.getId());
+        response.setLockedVehicleCode(lockedVehicle.getCode());
+        if (lockedVehicle.getModel() != null) {
+            response.setLockedVehicleModel(lockedVehicle.getModel().getName());
+        }
+        if (lockedVehicle.getStation() != null) {
+            response.setLockedVehicleStationId(lockedVehicle.getStation().getId());
+            response.setLockedVehicleStationName(lockedVehicle.getStation().getName());
+        }
     }
 
     private void ensureTotalPricePresent(Billing billing) {
@@ -324,9 +359,10 @@ public class PayOSPaymentService {
         }
 
         // Lấy thông tin xe được lock nếu có
+        Vehicle lockedVehicle = null;
         String vehicleInfo = null;
         if (billing.getLockedVehicleId() != null) {
-            Vehicle lockedVehicle = vehicleRepository.findById(billing.getLockedVehicleId()).orElse(null);
+            lockedVehicle = vehicleRepository.findById(billing.getLockedVehicleId()).orElse(null);
             if (lockedVehicle != null) {
                 vehicleInfo = String.format("Vehicle ID: %d, Code: %s", lockedVehicle.getId(), lockedVehicle.getCode());
             }
@@ -335,7 +371,7 @@ public class PayOSPaymentService {
         // Trả về thông tin payment link hiện tại
         if (isMockMode()) {
             // Mock response cho development
-            return PaymentLinkResponse.builder()
+            PaymentLinkResponse response = PaymentLinkResponse.builder()
                     .orderCode(billing.getCurrentOrderCode())
                     .amount(ensureMinimumAmount(billing.getTotalPrice()))
                     .description("Current payment link for billing #" + billingId)
@@ -346,9 +382,11 @@ public class PayOSPaymentService {
                     .expiredAt(billing.getPaymentExpiredAt())
                     .lockedVehicleInfo(vehicleInfo)
                     .build();
+            applyLockedVehicle(response, lockedVehicle);
+            return response;
         } else {
             // Production mode: tạo response từ thông tin đã lưu
-            return PaymentLinkResponse.builder()
+            PaymentLinkResponse response = PaymentLinkResponse.builder()
                     .orderCode(billing.getCurrentOrderCode())
                     .amount(ensureMinimumAmount(billing.getTotalPrice()))
                     .description("Thanh toán thuê xe - Billing #" + billingId)
@@ -359,6 +397,8 @@ public class PayOSPaymentService {
                     .expiredAt(billing.getPaymentExpiredAt())
                     .lockedVehicleInfo(vehicleInfo)
                     .build();
+            applyLockedVehicle(response, lockedVehicle);
+            return response;
         }
     }
 }

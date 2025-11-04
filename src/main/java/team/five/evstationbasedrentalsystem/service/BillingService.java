@@ -42,7 +42,7 @@ public class BillingService {
             throw new ResourceNotFoundException("Staff not assigned to any station");
         }
         List<Billing> billings = billingRepository.findByStationIdIncludingUnassigned(station.getId());
-        return billings.stream().map(StaffBillingResponse::new).toList();
+        return billings.stream().map(this::toStaffBillingResponse).toList();
     }
 
     @Transactional
@@ -74,7 +74,7 @@ public class BillingService {
 
         billing.setPreImage(storeBillingAsset(billing, preImage, "billing_pre", true));
         Billing updatedBilling = billingRepository.save(billing);
-        return new StaffBillingResponse(updatedBilling);
+        return toStaffBillingResponse(updatedBilling);
     }
 
     @Transactional
@@ -106,7 +106,7 @@ public class BillingService {
 
         billing.setFinalImage(storeBillingAsset(billing, finalImage, "billing_final", true));
         Billing updatedBilling = billingRepository.save(billing);
-        return new StaffBillingResponse(updatedBilling);
+        return toStaffBillingResponse(updatedBilling);
     }
 
     @Transactional
@@ -138,7 +138,7 @@ public class BillingService {
 
         billing.setContractBeforeImage(storeBillingAsset(billing, contractBeforeImage, "contract_before", true));
         Billing updatedBilling = billingRepository.save(billing);
-        return new StaffBillingResponse(updatedBilling);
+        return toStaffBillingResponse(updatedBilling);
     }
 
     @Transactional
@@ -170,7 +170,7 @@ public class BillingService {
 
         billing.setContractAfterImage(storeBillingAsset(billing, contractAfterImage, "contract_after", true));
         Billing updatedBilling = billingRepository.save(billing);
-        return new StaffBillingResponse(updatedBilling);
+        return toStaffBillingResponse(updatedBilling);
     }
 
     @Transactional
@@ -256,7 +256,7 @@ public class BillingService {
 
         billing.setStatus(BillingStatus.PAYED);
         Billing updated = billingRepository.save(billing);
-        return new StaffBillingResponse(updated);
+        return toStaffBillingResponse(updated);
     }
 
     /** ✅ Khi staff check-in: set startDay = Instant.now() */
@@ -315,7 +315,7 @@ public class BillingService {
         vehicleRepository.save(v);
 
         Billing saved = billingRepository.save(billing);
-        return new StaffBillingResponse(saved);
+        return toStaffBillingResponse(saved);
     }
 
     @Transactional
@@ -374,7 +374,7 @@ public class BillingService {
         vehicleRepository.save(v);
 
         Billing saved = billingRepository.save(billing);
-        return new StaffBillingResponse(saved);
+        return toStaffBillingResponse(saved);
     }
 
 
@@ -415,7 +415,7 @@ public class BillingService {
         vehicleRepository.save(v);
 
         Billing saved = billingRepository.save(billing);
-        return new StaffBillingResponse(saved);
+        return toStaffBillingResponse(saved);
     }
 
     public List<StaffBillingResponse> getBillingsByPhoneForStaff(String phone, Long staffId) {
@@ -426,7 +426,7 @@ public class BillingService {
             throw new ResourceNotFoundException("Staff not assigned to any station");
 
         List<Billing> billings = billingRepository.findByRenterPhoneAndStation(phone, station.getId());
-        return billings.stream().map(StaffBillingResponse::new).toList();
+        return billings.stream().map(this::toStaffBillingResponse).toList();
     }
 
     public List<StaffBillingResponse> getBillingsByEmailForStaff(String email, Long staffId) {
@@ -437,7 +437,7 @@ public class BillingService {
             throw new ResourceNotFoundException("Staff not assigned to any station");
 
         List<Billing> billings = billingRepository.findByRenterEmailAndStation(email, station.getId());
-        return billings.stream().map(StaffBillingResponse::new).toList();
+        return billings.stream().map(this::toStaffBillingResponse).toList();
     }
 
     private String storeBillingAsset(Billing billing, MultipartFile file, String assetType, boolean deleteExisting) {
@@ -461,5 +461,47 @@ public class BillingService {
             return uploadResult.secureUrl();
         }
         return file.getOriginalFilename();
+    }
+
+    private StaffBillingResponse toStaffBillingResponse(Billing billing) {
+        StaffBillingResponse response = new StaffBillingResponse(billing);
+
+        if (billing.getVehicle() == null) {
+            if (billing.getLockedVehicleId() != null) {
+                vehicleRepository.findById(billing.getLockedVehicleId()).ifPresent(vehicle -> {
+                    response.setVehicleId(vehicle.getId());
+                    response.setVehicleLicensePlate(vehicle.getCode());
+                    if (vehicle.getModel() != null) {
+                        response.setVehicleModel(vehicle.getModel().getName());
+                    }
+                    if (vehicle.getStation() != null) {
+                        response.setStationId(vehicle.getStation().getId());
+                        response.setStationName(vehicle.getStation().getName());
+                    }
+                });
+            } else if (billing.getModelId() != null && billing.getStationId() != null) {
+                String[] candidateStatuses = {
+                        VehicleStatus.LOCKED.name(),
+                        VehicleStatus.AVAILABLE.name()
+                };
+                vehicleRepository.findByStationIdAndModelIdAndStatusList(
+                        billing.getStationId(),
+                        billing.getModelId(),
+                        candidateStatuses
+                ).stream().findFirst().ifPresent(vehicle -> {
+                    response.setVehicleId(vehicle.getId());
+                    response.setVehicleLicensePlate(vehicle.getCode());
+                    if (vehicle.getModel() != null) {
+                        response.setVehicleModel(vehicle.getModel().getName());
+                    }
+                    if (vehicle.getStation() != null) {
+                        response.setStationId(vehicle.getStation().getId());
+                        response.setStationName(vehicle.getStation().getName());
+                    }
+                });
+            }
+        }
+
+        return response;
     }
 }

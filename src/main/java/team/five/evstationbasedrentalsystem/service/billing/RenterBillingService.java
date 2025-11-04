@@ -22,6 +22,7 @@ import team.five.evstationbasedrentalsystem.repository.BillingRepository;
 import team.five.evstationbasedrentalsystem.repository.StationRepository;
 import team.five.evstationbasedrentalsystem.repository.VehicleRepository;
 import team.five.evstationbasedrentalsystem.service.CloudinaryService;
+import team.five.evstationbasedrentalsystem.service.VehicleLockService;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -37,6 +38,7 @@ public class RenterBillingService {
     private final VehicleRepository vehicleRepository;
     private final StationRepository stationRepository;
     private final ObjectProvider<CloudinaryService> cloudinaryServiceProvider;
+    private final VehicleLockService vehicleLockService;
 
     /**
      * Create a new billing for a vehicle
@@ -88,9 +90,9 @@ public class RenterBillingService {
 
         Billing billing = new Billing();
         billing.setRenter(renter);
-        billing.setModelId(request.getModelId()); // Chỉ lưu modelId, chưa gán xe cụ thể
+        billing.setModelId(request.getModelId()); // Chỉ lưu modelId, chưa gán xe chính thức
         billing.setStationId(request.getStationId()); // Lưu stationId được yêu cầu
-        billing.setVehicle(null); // Xe sẽ được gán khi thanh toán
+        billing.setVehicle(null); // Xe sẽ được gán khi thanh toán xong
         billing.setRentedDay((int) rentedDays);
         billing.setBookingTime(Instant.now());
         billing.setPlannedStartDate(request.getPlannedStartDate());
@@ -102,7 +104,30 @@ public class RenterBillingService {
         billing.setPreImage("");
         billing.setFinalImage("");
 
-        return convertToResponse(billingRepository.save(billing));
+        Billing saved = billingRepository.save(billing);
+
+        // Khóa một xe sớm để hiển thị cho khách trong thời gian chờ thanh toán
+        try {
+            vehicleLockService.lockVehicleForBilling(
+                    request.getStationId(),
+                    request.getModelId(),
+                    saved.getId(),
+                    60 // 1 phút chờ thanh toán
+            );
+        } catch (RuntimeException ex) {
+            // Nếu không lock được xe, hủy billing để tránh đơn không hợp lệ
+            billingRepository.deleteById(saved.getId());
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.CONFLICT,
+                    "Không thể khóa xe cho đơn này: " + ex.getMessage(),
+                    ex
+            );
+        }
+
+        Billing refreshed = billingRepository.findById(saved.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Billing not found after locking vehicle"));
+
+        return convertToResponse(refreshed);
 
     }
 
@@ -237,12 +262,49 @@ public class RenterBillingService {
     private RenterBillingResponse convertToResponse(Billing billing) {
         RenterBillingResponse response = new RenterBillingResponse(billing);
 
-        // Nếu chưa có xe nhưng có stationId, lấy station name
-        if (billing.getVehicle() == null && billing.getStationId() != null) {
-            stationRepository.findById(billing.getStationId()).ifPresent(station -> {
-                response.setStationId(station.getId());
-                response.setStationName(station.getName());
-            });
+        if (billing.getVehicle() == null) {
+            // Nếu chưa có xe chính thức nhưng có stationId, lấy station name
+            if (billing.getStationId() != null) {
+                stationRepository.findById(billing.getStationId()).ifPresent(station -> {
+                    response.setStationId(station.getId());
+                    response.setStationName(station.getName());
+                });
+            }
+            // Nếu đang lock xe chờ thanh toán thì trả luôn thông tin xe đó
+            if (billing.getLockedVehicleId() != null) {
+                vehicleRepository.findById(billing.getLockedVehicleId()).ifPresent(vehicle -> {
+                    response.setVehicleLicensePlate(vehicle.getCode());
+                    if (vehicle.getModel() != null) {
+                        response.setVehicleModel(vehicle.getModel().getName());
+                        response.setVehiclePhotoUrl(vehicle.getModel().getPhotoUrl());
+                    }
+                    if (vehicle.getStation() != null) {
+                        response.setStationId(vehicle.getStation().getId());
+                        response.setStationName(vehicle.getStation().getName());
+                    }
+                });
+            } else if (billing.getModelId() != null && billing.getStationId() != null) {
+                // Hiển thị thông tin xe mẫu (chưa lock) để renter hình dung
+                String[] candidateStatuses = {
+                        VehicleStatus.LOCKED.name(),
+                        VehicleStatus.AVAILABLE.name()
+                };
+                vehicleRepository.findByStationIdAndModelIdAndStatusList(
+                        billing.getStationId(),
+                        billing.getModelId(),
+                        candidateStatuses
+                ).stream().findFirst().ifPresent(vehicle -> {
+                    response.setVehicleLicensePlate(vehicle.getCode());
+                    if (vehicle.getModel() != null) {
+                        response.setVehicleModel(vehicle.getModel().getName());
+                        response.setVehiclePhotoUrl(vehicle.getModel().getPhotoUrl());
+                    }
+                    if (vehicle.getStation() != null) {
+                        response.setStationId(vehicle.getStation().getId());
+                        response.setStationName(vehicle.getStation().getName());
+                    }
+                });
+            }
         }
 
         return response;

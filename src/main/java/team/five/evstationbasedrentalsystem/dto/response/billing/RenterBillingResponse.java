@@ -33,11 +33,15 @@ public class RenterBillingResponse {
     private BillingStatus status;
     private Double totalCost;
     private String note;
+    private Long lockedVehicleId;
+    private Instant lockExpiredAt;
 
     public RenterBillingResponse(Billing billing) {
         this.id = billing.getId();
         this.renterName = billing.getRenter().getName();
         this.modelId = billing.getModelId(); // ✅ modelId được lưu khi tạo billing
+        this.lockedVehicleId = billing.getLockedVehicleId();
+        this.lockExpiredAt = billing.getLockExpiredAt();
 
         if (billing.getVehicle() != null) {
             this.vehicleLicensePlate = billing.getVehicle().getCode(); // ✅ biển số

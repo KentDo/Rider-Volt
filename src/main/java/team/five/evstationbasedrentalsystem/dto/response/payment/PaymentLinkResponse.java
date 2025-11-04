@@ -48,6 +48,21 @@ public class PaymentLinkResponse {
     
     @Schema(description = "Information about locked vehicle", example = "Vehicle ID: 5, Code: 29A-12345")
     private String lockedVehicleInfo;
+    
+    @Schema(description = "Locked vehicle ID if any", example = "5")
+    private Long lockedVehicleId;
+    
+    @Schema(description = "Locked vehicle code / license plate", example = "29A-12345")
+    private String lockedVehicleCode;
+    
+    @Schema(description = "Locked vehicle model name", example = "VinFast Feliz S")
+    private String lockedVehicleModel;
+    
+    @Schema(description = "Station ID of the locked vehicle", example = "3")
+    private Long lockedVehicleStationId;
+    
+    @Schema(description = "Station name of the locked vehicle", example = "EV Station - Nguyen Trai")
+    private String lockedVehicleStationName;
 
     /**
      * Convert PayOS CreatePaymentLinkResponse to our custom response with expiration info
