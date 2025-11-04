@@ -20,7 +20,6 @@ import org.springframework.web.multipart.MultipartException;
 import team.five.evstationbasedrentalsystem.exception.BusinessValidationException;
 import team.five.evstationbasedrentalsystem.exception.ConflictException;
 import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
-import team.five.evstationbasedrentalsystem.service.InvalidOtpException;
 import team.five.evstationbasedrentalsystem.service.TooManyRequestsException;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -69,11 +68,6 @@ public class RestExceptionHandler {
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<Object> handleNotFound(ResourceNotFoundException ex, HttpServletRequest request) {
         return build(HttpStatus.NOT_FOUND, ex.getMessage(), request);
-    }
-
-    @ExceptionHandler(InvalidOtpException.class)
-    public ResponseEntity<Object> handleInvalidOtp(InvalidOtpException ex, HttpServletRequest request) {
-        return build(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
     }
 
     @ExceptionHandler(TooManyRequestsException.class)
