@@ -48,6 +48,14 @@ public class RenterBillingResponse {
                 this.stationId = station.getId();
                 this.stationName = station.getName();
             }
+        } else {
+            // Khi chưa có xe, lấy stationId từ billing và tìm station name
+            this.stationId = billing.getStationId();
+            if (this.stationId != null) {
+                // TODO: Có thể cần inject StationRepository để lấy station name
+                // Tạm thời để null, sẽ được set khi có xe
+                this.stationName = null;
+            }
         }
 
         this.rentedDay = billing.getRentedDay();

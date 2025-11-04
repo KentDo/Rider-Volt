@@ -57,20 +57,19 @@ public class BillingService {
         Billing billing = billingRepository.findById(billingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Billing not found with id: " + billingId));
 
-        // Kiểm tra billing thuộc station của staff (có thể thông qua vehicle hoặc modelId)
+        // Kiểm tra billing thuộc station của staff
         if (billing.getVehicle() != null) {
+            // Nếu đã có xe, kiểm tra xe thuộc station của staff
             if (!billing.getVehicle().getStation().getId().equals(staffStation.getId())) {
                 throw new ResourceNotFoundException("Billing not found in staff's station");
             }
-        } else if (billing.getModelId() != null) {
-            // Kiểm tra xem station có model này không thông qua việc có xe của model này
-            Vehicle sampleVehicle = vehicleRepository.findByStationIdAndModelIdAndStatus(
-                    staffStation.getId(), billing.getModelId(), VehicleStatus.AVAILABLE.name());
-            if (sampleVehicle == null) {
+        } else if (billing.getStationId() != null) {
+            // Nếu chưa có xe, kiểm tra stationId được yêu cầu có phải của staff không
+            if (!billing.getStationId().equals(staffStation.getId())) {
                 throw new ResourceNotFoundException("Billing not found in staff's station");
             }
         } else {
-            throw new ResourceNotFoundException("Invalid billing - no vehicle or model information");
+            throw new ResourceNotFoundException("Invalid billing - no station information");
         }
 
         billing.setPreImage(storeBillingAsset(billing, preImage, "billing_pre", true));
@@ -90,20 +89,19 @@ public class BillingService {
         Billing billing = billingRepository.findById(billingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Billing not found with id: " + billingId));
 
-        // Kiểm tra billing thuộc station của staff (có thể thông qua vehicle hoặc modelId)
+        // Kiểm tra billing thuộc station của staff
         if (billing.getVehicle() != null) {
+            // Nếu đã có xe, kiểm tra xe thuộc station của staff
             if (!billing.getVehicle().getStation().getId().equals(staffStation.getId())) {
                 throw new ResourceNotFoundException("Billing not found in staff's station");
             }
-        } else if (billing.getModelId() != null) {
-            // Kiểm tra xem station có model này không thông qua việc có xe của model này
-            Vehicle sampleVehicle = vehicleRepository.findByStationIdAndModelIdAndStatus(
-                    staffStation.getId(), billing.getModelId(), VehicleStatus.AVAILABLE.name());
-            if (sampleVehicle == null) {
+        } else if (billing.getStationId() != null) {
+            // Nếu chưa có xe, kiểm tra stationId được yêu cầu có phải của staff không
+            if (!billing.getStationId().equals(staffStation.getId())) {
                 throw new ResourceNotFoundException("Billing not found in staff's station");
             }
         } else {
-            throw new ResourceNotFoundException("Invalid billing - no vehicle or model information");
+            throw new ResourceNotFoundException("Invalid billing - no station information");
         }
 
         billing.setFinalImage(storeBillingAsset(billing, finalImage, "billing_final", true));
@@ -123,20 +121,19 @@ public class BillingService {
         Billing billing = billingRepository.findById(billingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Billing not found with id: " + billingId));
 
-        // Kiểm tra billing thuộc station của staff (có thể thông qua vehicle hoặc modelId)
+        // Kiểm tra billing thuộc station của staff
         if (billing.getVehicle() != null) {
+            // Nếu đã có xe, kiểm tra xe thuộc station của staff
             if (!billing.getVehicle().getStation().getId().equals(staffStation.getId())) {
                 throw new ResourceNotFoundException("Billing not found in staff's station");
             }
-        } else if (billing.getModelId() != null) {
-            // Kiểm tra xem station có model này không thông qua việc có xe của model này
-            Vehicle sampleVehicle = vehicleRepository.findByStationIdAndModelIdAndStatus(
-                    staffStation.getId(), billing.getModelId(), VehicleStatus.AVAILABLE.name());
-            if (sampleVehicle == null) {
+        } else if (billing.getStationId() != null) {
+            // Nếu chưa có xe, kiểm tra stationId được yêu cầu có phải của staff không
+            if (!billing.getStationId().equals(staffStation.getId())) {
                 throw new ResourceNotFoundException("Billing not found in staff's station");
             }
         } else {
-            throw new ResourceNotFoundException("Invalid billing - no vehicle or model information");
+            throw new ResourceNotFoundException("Invalid billing - no station information");
         }
 
         billing.setContractBeforeImage(storeBillingAsset(billing, contractBeforeImage, "contract_before", true));
@@ -156,20 +153,19 @@ public class BillingService {
         Billing billing = billingRepository.findById(billingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Billing not found with id: " + billingId));
 
-        // Kiểm tra billing thuộc station của staff (có thể thông qua vehicle hoặc modelId)
+        // Kiểm tra billing thuộc station của staff
         if (billing.getVehicle() != null) {
+            // Nếu đã có xe, kiểm tra xe thuộc station của staff
             if (!billing.getVehicle().getStation().getId().equals(staffStation.getId())) {
                 throw new ResourceNotFoundException("Billing not found in staff's station");
             }
-        } else if (billing.getModelId() != null) {
-            // Kiểm tra xem station có model này không thông qua việc có xe của model này
-            Vehicle sampleVehicle = vehicleRepository.findByStationIdAndModelIdAndStatus(
-                    staffStation.getId(), billing.getModelId(), VehicleStatus.AVAILABLE.name());
-            if (sampleVehicle == null) {
+        } else if (billing.getStationId() != null) {
+            // Nếu chưa có xe, kiểm tra stationId được yêu cầu có phải của staff không
+            if (!billing.getStationId().equals(staffStation.getId())) {
                 throw new ResourceNotFoundException("Billing not found in staff's station");
             }
         } else {
-            throw new ResourceNotFoundException("Invalid billing - no vehicle or model information");
+            throw new ResourceNotFoundException("Invalid billing - no station information");
         }
 
         billing.setContractAfterImage(storeBillingAsset(billing, contractAfterImage, "contract_after", true));
@@ -189,43 +185,51 @@ public class BillingService {
         Billing billing = billingRepository.findById(billingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Billing not found with id: " + billingId));
 
+        // Kiểm tra billing thuộc station của staff TRƯỚC KHI approve
+        if (billing.getVehicle() != null) {
+            // Nếu đã có xe, kiểm tra xe thuộc station của staff
+            if (!billing.getVehicle().getStation().getId().equals(staffStation.getId())) {
+                throw new ResourceNotFoundException("Billing not found in staff's station");
+            }
+        } else if (billing.getStationId() != null) {
+            // Nếu chưa có xe, kiểm tra stationId được yêu cầu có phải của staff không
+            if (!billing.getStationId().equals(staffStation.getId())) {
+                throw new ResourceNotFoundException("Billing not found in staff's station");
+            }
+        } else {
+            throw new ResourceNotFoundException("Invalid billing - no station information");
+        }
+
         if (billing.getStatus() != BillingStatus.WAITING)
             throw new org.springframework.web.server.ResponseStatusException(
                     org.springframework.http.HttpStatus.CONFLICT,
                     "Only WAITING billings can be approved to PAYED"
             );
 
-        // Gán xe cụ thể từ modelId khi approve payment
-        if (billing.getVehicle() == null && billing.getModelId() != null) {
-            // Ưu tiên sử dụng xe đã được lock
+        // Gán xe cụ thể từ stationId và modelId khi approve payment
+        if (billing.getVehicle() == null && billing.getModelId() != null && billing.getStationId() != null) {
+            Vehicle vehicleToAssign = null;
+
+            // Ưu tiên sử dụng xe đã được lock trước đó
             if (billing.getLockedVehicleId() != null) {
                 Vehicle lockedVehicle = vehicleRepository.findById(billing.getLockedVehicleId()).orElse(null);
+
                 if (lockedVehicle != null && lockedVehicle.getStatus() == VehicleStatus.LOCKED) {
+                    // Xe vẫn đang lock, unlock và assign
                     vehicleLockService.unlockAndAssignVehicle(billingId);
-                } else {
-                    // Xe đã lock bị mất hoặc đã expired, tìm xe khác
-                    Vehicle availableVehicle = vehicleRepository.findByStationIdAndModelIdAndStatus(
-                            staffStation.getId(),
-                            billing.getModelId(),
-                            VehicleStatus.AVAILABLE.name()
-                    );
-
-                    if (availableVehicle == null) {
-                        throw new org.springframework.web.server.ResponseStatusException(
-                                org.springframework.http.HttpStatus.CONFLICT,
-                                "No AVAILABLE vehicle found for the given station and model"
-                        );
-                    }
-
-                    // Gán xe và cập nhật status xe thành RENTED
-                    billing.setVehicle(availableVehicle);
-                    availableVehicle.setStatus(VehicleStatus.RENTED);
-                    vehicleRepository.save(availableVehicle);
+                    vehicleToAssign = lockedVehicle;
+                } else if (lockedVehicle != null && lockedVehicle.getStatus() == VehicleStatus.AVAILABLE) {
+                    // Xe đã unlock về AVAILABLE nhưng vẫn có thể sử dụng
+                    vehicleToAssign = lockedVehicle;
+                    vehicleToAssign.setStatus(VehicleStatus.RENTED);
+                    vehicleRepository.save(vehicleToAssign);
                 }
-            } else {
-                // Không có xe lock, tìm xe available
+            }
+
+            // Nếu không thể sử dụng xe đã lock, tìm xe available khác TRONG CHÍNH STATION của billing
+            if (vehicleToAssign == null) {
                 Vehicle availableVehicle = vehicleRepository.findByStationIdAndModelIdAndStatus(
-                        staffStation.getId(),
+                        billing.getStationId(), // Sử dụng stationId từ billing, không phải staffStation
                         billing.getModelId(),
                         VehicleStatus.AVAILABLE.name()
                 );
@@ -233,21 +237,22 @@ public class BillingService {
                 if (availableVehicle == null) {
                     throw new org.springframework.web.server.ResponseStatusException(
                             org.springframework.http.HttpStatus.CONFLICT,
-                            "No AVAILABLE vehicle found for the given station and model"
+                            "No AVAILABLE vehicle found for the requested station (ID: " + billing.getStationId() +
+                            ") and model (ID: " + billing.getModelId() + "). " +
+                            "Previous locked vehicle (ID: " + billing.getLockedVehicleId() + ") may have been expired or assigned to another booking."
                     );
                 }
 
-                // Gán xe và cập nhật status xe thành RENTED
-                billing.setVehicle(availableVehicle);
-                availableVehicle.setStatus(VehicleStatus.RENTED);
-                vehicleRepository.save(availableVehicle);
+                // Lock và assign xe mới
+                vehicleToAssign = availableVehicle;
+                vehicleToAssign.setStatus(VehicleStatus.RENTED);
+                vehicleRepository.save(vehicleToAssign);
             }
+
+            // Gán xe vào billing
+            billing.setVehicle(vehicleToAssign);
         }
 
-        // Kiểm tra xe thuộc station của staff
-        if (billing.getVehicle() != null && !billing.getVehicle().getStation().getId().equals(staffStation.getId())) {
-            throw new ResourceNotFoundException("Billing not found in staff's station");
-        }
 
         billing.setStatus(BillingStatus.PAYED);
         Billing updated = billingRepository.save(billing);
