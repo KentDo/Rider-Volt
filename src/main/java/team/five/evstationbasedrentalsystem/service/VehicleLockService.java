@@ -37,7 +37,7 @@ public class VehicleLockService {
 
         // Lock xe
         vehicle.setStatus(VehicleStatus.LOCKED);
-        vehicleRepository.save(vehicle);
+        Vehicle savedVehicle = vehicleRepository.save(vehicle);
 
         // Cập nhật billing với thông tin lock
         Billing billing = billingRepository.findById(billingId)
@@ -50,7 +50,7 @@ public class VehicleLockService {
         // Schedule unlock sau khi hết thời gian
         scheduleUnlockVehicle(vehicle.getId(), billingId, lockDurationSeconds);
 
-        return vehicle;
+        return savedVehicle;
     }
 
     /**

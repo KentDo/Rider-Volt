@@ -12,12 +12,14 @@ import team.five.evstationbasedrentalsystem.dto.request.billing.CreateBillingReq
 import team.five.evstationbasedrentalsystem.dto.response.billing.RenterBillingResponse;
 import team.five.evstationbasedrentalsystem.entity.Account;
 import team.five.evstationbasedrentalsystem.entity.Billing;
+import team.five.evstationbasedrentalsystem.entity.Station;
 import team.five.evstationbasedrentalsystem.entity.Vehicle;
 import team.five.evstationbasedrentalsystem.enums.BillingStatus;
 import team.five.evstationbasedrentalsystem.enums.VehicleStatus;
 import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
 import team.five.evstationbasedrentalsystem.repository.AccountRepository;
 import team.five.evstationbasedrentalsystem.repository.BillingRepository;
+import team.five.evstationbasedrentalsystem.repository.StationRepository;
 import team.five.evstationbasedrentalsystem.repository.VehicleRepository;
 import team.five.evstationbasedrentalsystem.service.CloudinaryService;
 
@@ -33,6 +35,7 @@ public class RenterBillingService {
     private final BillingRepository billingRepository;
     private final AccountRepository accountRepository;
     private final VehicleRepository vehicleRepository;
+    private final StationRepository stationRepository;
     private final ObjectProvider<CloudinaryService> cloudinaryServiceProvider;
 
     /**
@@ -86,6 +89,7 @@ public class RenterBillingService {
         Billing billing = new Billing();
         billing.setRenter(renter);
         billing.setModelId(request.getModelId()); // Chỉ lưu modelId, chưa gán xe cụ thể
+        billing.setStationId(request.getStationId()); // Lưu stationId được yêu cầu
         billing.setVehicle(null); // Xe sẽ được gán khi thanh toán
         billing.setRentedDay((int) rentedDays);
         billing.setBookingTime(Instant.now());
@@ -231,11 +235,21 @@ public class RenterBillingService {
         return convertToResponse(billingRepository.save(billing));
     }
     private RenterBillingResponse convertToResponse(Billing billing) {
-        return new RenterBillingResponse(billing);
+        RenterBillingResponse response = new RenterBillingResponse(billing);
+
+        // Nếu chưa có xe nhưng có stationId, lấy station name
+        if (billing.getVehicle() == null && billing.getStationId() != null) {
+            stationRepository.findById(billing.getStationId()).ifPresent(station -> {
+                response.setStationId(station.getId());
+                response.setStationName(station.getName());
+            });
+        }
+
+        return response;
     }
     private List<RenterBillingResponse> convertToResponse(List<Billing> billings) {
         return billings.stream()
-                .map(RenterBillingResponse::new)
+                .map(this::convertToResponse)
                 .toList();
     }
 

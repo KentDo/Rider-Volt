@@ -43,6 +43,11 @@ public class Billing {
     @Column(name = "model_id", nullable = false)
     private Long modelId;
 
+    /** Station ID được đặt - lưu tạm khi chưa thanh toán */
+    @NotNull
+    @Column(name = "station_id", nullable = false)
+    private Long stationId;
+
     /** Xe được lock tạm thời khi tạo payment link */
     @Column(name = "locked_vehicle_id")
     private Long lockedVehicleId;
@@ -50,6 +55,14 @@ public class Billing {
     /** Thời điểm hết hạn lock xe */
     @Column(name = "lock_expired_at")
     private Instant lockExpiredAt;
+
+    /** Order code của payment link hiện tại */
+    @Column(name = "current_order_code")
+    private Long currentOrderCode;
+
+    /** Thời điểm hết hạn của payment link hiện tại */
+    @Column(name = "payment_expired_at")
+    private Instant paymentExpiredAt;
 
     /** Số ngày thuê (default = 3) */
     @NotNull

@@ -38,6 +38,16 @@ public class PaymentController {
         return ResponseEntity.ok(resp);
     }
 
+    @GetMapping("/current/{billingId}")
+    @Operation(summary = "Get current payment link (RENTER)", description = "Lấy payment link hiện tại nếu chưa hết hạn. Trả về lỗi nếu không có payment link hoặc đã hết hạn.")
+    @PreAuthorize("hasRole('RENTER')")
+    public ResponseEntity<PaymentLinkResponse> getCurrentPaymentLink(
+            @AuthenticationPrincipal CustomAccountPrincipal principal,
+            @PathVariable Long billingId) {
+        PaymentLinkResponse resp = payOSPaymentService.getCurrentPaymentLink(principal.getId(), billingId);
+        return ResponseEntity.ok(resp);
+    }
+
     @PostMapping("/webhook")
     @Operation(summary = "PayOS webhook (public)", description = "On successful payment (code=00 or status=PAID), record receipt but DO NOT set PAYED automatically. Staff must approve via /api/staff/billings/{id}/approve-payment." )
     public ResponseEntity<?> webhook(@RequestBody Map<String, Object> payload) {
