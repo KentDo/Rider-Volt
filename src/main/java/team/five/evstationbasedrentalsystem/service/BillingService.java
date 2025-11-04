@@ -207,50 +207,37 @@ public class BillingService {
             );
 
         // Gán xe cụ thể từ stationId và modelId khi approve payment
-        if (billing.getVehicle() == null && billing.getModelId() != null && billing.getStationId() != null) {
-            Vehicle vehicleToAssign = null;
+        if (billing.getModelId() != null && billing.getStationId() != null) {
+            Vehicle vehicleToAssign = billing.getVehicle();
 
-            // Ưu tiên sử dụng xe đã được lock trước đó
-            if (billing.getLockedVehicleId() != null) {
-                Vehicle lockedVehicle = vehicleRepository.findById(billing.getLockedVehicleId()).orElse(null);
-
-                if (lockedVehicle != null && lockedVehicle.getStatus() == VehicleStatus.LOCKED) {
-                    // Xe vẫn đang lock, unlock và assign
-                    vehicleLockService.unlockAndAssignVehicle(billingId);
-                    vehicleToAssign = lockedVehicle;
-                } else if (lockedVehicle != null && lockedVehicle.getStatus() == VehicleStatus.AVAILABLE) {
-                    // Xe đã unlock về AVAILABLE nhưng vẫn có thể sử dụng
-                    vehicleToAssign = lockedVehicle;
-                    vehicleToAssign.setStatus(VehicleStatus.RENTED);
-                    vehicleRepository.save(vehicleToAssign);
-                }
-            }
-
-            // Nếu không thể sử dụng xe đã lock, tìm xe available khác TRONG CHÍNH STATION của billing
             if (vehicleToAssign == null) {
-                Vehicle availableVehicle = vehicleRepository.findByStationIdAndModelIdAndStatus(
-                        billing.getStationId(), // Sử dụng stationId từ billing, không phải staffStation
+                vehicleToAssign = vehicleRepository.findByStationIdAndModelIdAndStatus(
+                        billing.getStationId(),
                         billing.getModelId(),
                         VehicleStatus.AVAILABLE.name()
                 );
 
-                if (availableVehicle == null) {
+                if (vehicleToAssign == null) {
                     throw new org.springframework.web.server.ResponseStatusException(
                             org.springframework.http.HttpStatus.CONFLICT,
                             "No AVAILABLE vehicle found for the requested station (ID: " + billing.getStationId() +
-                            ") and model (ID: " + billing.getModelId() + "). " +
-                            "Previous locked vehicle (ID: " + billing.getLockedVehicleId() + ") may have been expired or assigned to another booking."
+                                    ") and model (ID: " + billing.getModelId() + ")."
                     );
                 }
-
-                // Lock và assign xe mới
-                vehicleToAssign = availableVehicle;
-                vehicleToAssign.setStatus(VehicleStatus.RENTED);
-                vehicleRepository.save(vehicleToAssign);
+                billing.setVehicle(vehicleToAssign);
             }
 
-            // Gán xe vào billing
-            billing.setVehicle(vehicleToAssign);
+            vehicleLockService.unlockAndAssignVehicle(billingId);
+
+            Vehicle assignedVehicle = billing.getVehicle();
+            if (assignedVehicle == null) {
+                assignedVehicle = vehicleRepository.findById(vehicleToAssign.getId())
+                        .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found after assignment"));
+                billing.setVehicle(assignedVehicle);
+            }
+
+            assignedVehicle.setStatus(VehicleStatus.RENTED);
+            vehicleRepository.save(assignedVehicle);
         }
 
 
@@ -464,43 +451,8 @@ public class BillingService {
     }
 
     private StaffBillingResponse toStaffBillingResponse(Billing billing) {
+        billing = vehicleLockService.ensureNotExpired(billing);
         StaffBillingResponse response = new StaffBillingResponse(billing);
-
-        if (billing.getVehicle() == null) {
-            if (billing.getLockedVehicleId() != null) {
-                vehicleRepository.findById(billing.getLockedVehicleId()).ifPresent(vehicle -> {
-                    response.setVehicleId(vehicle.getId());
-                    response.setVehicleLicensePlate(vehicle.getCode());
-                    if (vehicle.getModel() != null) {
-                        response.setVehicleModel(vehicle.getModel().getName());
-                    }
-                    if (vehicle.getStation() != null) {
-                        response.setStationId(vehicle.getStation().getId());
-                        response.setStationName(vehicle.getStation().getName());
-                    }
-                });
-            } else if (billing.getModelId() != null && billing.getStationId() != null) {
-                String[] candidateStatuses = {
-                        VehicleStatus.LOCKED.name(),
-                        VehicleStatus.AVAILABLE.name()
-                };
-                vehicleRepository.findByStationIdAndModelIdAndStatusList(
-                        billing.getStationId(),
-                        billing.getModelId(),
-                        candidateStatuses
-                ).stream().findFirst().ifPresent(vehicle -> {
-                    response.setVehicleId(vehicle.getId());
-                    response.setVehicleLicensePlate(vehicle.getCode());
-                    if (vehicle.getModel() != null) {
-                        response.setVehicleModel(vehicle.getModel().getName());
-                    }
-                    if (vehicle.getStation() != null) {
-                        response.setStationId(vehicle.getStation().getId());
-                        response.setStationName(vehicle.getStation().getName());
-                    }
-                });
-            }
-        }
 
         return response;
     }

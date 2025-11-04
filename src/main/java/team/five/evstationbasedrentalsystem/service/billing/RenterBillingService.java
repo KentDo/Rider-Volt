@@ -23,6 +23,8 @@ import team.five.evstationbasedrentalsystem.repository.StationRepository;
 import team.five.evstationbasedrentalsystem.repository.VehicleRepository;
 import team.five.evstationbasedrentalsystem.service.CloudinaryService;
 import team.five.evstationbasedrentalsystem.service.VehicleLockService;
+import team.five.evstationbasedrentalsystem.service.payment.PayOSPaymentService;
+import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -32,6 +34,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class RenterBillingService {
     private final BillingRepository billingRepository;
     private final AccountRepository accountRepository;
@@ -39,6 +42,7 @@ public class RenterBillingService {
     private final StationRepository stationRepository;
     private final ObjectProvider<CloudinaryService> cloudinaryServiceProvider;
     private final VehicleLockService vehicleLockService;
+    private final PayOSPaymentService payOSPaymentService;
 
     /**
      * Create a new billing for a vehicle
@@ -47,6 +51,7 @@ public class RenterBillingService {
      * @param request The billing request details
      * @return The created billing
      */
+    @Transactional
     public RenterBillingResponse createBilling(Long renterId, CreateBillingRequest request) {
         Account renter = accountRepository.findById(renterId)
                 .orElseThrow(() -> new ResourceNotFoundException("Renter not found"));
@@ -122,6 +127,17 @@ public class RenterBillingService {
                     "Không thể khóa xe cho đơn này: " + ex.getMessage(),
                     ex
             );
+        }
+
+        // ✅ Tự động tạo payment link trên PayOS sau khi tạo billing thành công
+        try {
+            payOSPaymentService.createPaymentLink(renterId, saved.getId());
+            log.info("✅ Tự động tạo payment link PayOS cho billing {}", saved.getId());
+        } catch (Exception ex) {
+            // Nếu không tạo được payment link, log lỗi nhưng không fail billing
+            // Người dùng có thể tạo payment link sau bằng endpoint riêng
+            log.error("❌ Không thể tự động tạo payment link PayOS cho billing {}: {}", saved.getId(), ex.getMessage(), ex);
+            // Không throw exception để billing vẫn được tạo, user có thể tạo payment link sau
         }
 
         Billing refreshed = billingRepository.findById(saved.getId())
@@ -260,6 +276,7 @@ public class RenterBillingService {
         return convertToResponse(billingRepository.save(billing));
     }
     private RenterBillingResponse convertToResponse(Billing billing) {
+        billing = vehicleLockService.ensureNotExpired(billing);
         RenterBillingResponse response = new RenterBillingResponse(billing);
 
         if (billing.getVehicle() == null) {
@@ -270,20 +287,7 @@ public class RenterBillingService {
                     response.setStationName(station.getName());
                 });
             }
-            // Nếu đang lock xe chờ thanh toán thì trả luôn thông tin xe đó
-            if (billing.getLockedVehicleId() != null) {
-                vehicleRepository.findById(billing.getLockedVehicleId()).ifPresent(vehicle -> {
-                    response.setVehicleLicensePlate(vehicle.getCode());
-                    if (vehicle.getModel() != null) {
-                        response.setVehicleModel(vehicle.getModel().getName());
-                        response.setVehiclePhotoUrl(vehicle.getModel().getPhotoUrl());
-                    }
-                    if (vehicle.getStation() != null) {
-                        response.setStationId(vehicle.getStation().getId());
-                        response.setStationName(vehicle.getStation().getName());
-                    }
-                });
-            } else if (billing.getModelId() != null && billing.getStationId() != null) {
+            if (billing.getModelId() != null && billing.getStationId() != null) {
                 // Hiển thị thông tin xe mẫu (chưa lock) để renter hình dung
                 String[] candidateStatuses = {
                         VehicleStatus.LOCKED.name(),
@@ -329,16 +333,27 @@ public class RenterBillingService {
             );
         }
 
-        billing.setStatus(BillingStatus.CANCELLED);
+        // Giải phóng xe đang lock (nếu có) và cập nhật trạng thái
+        vehicleLockService.releaseLock(billing.getId());
 
-        Vehicle vehicle = billing.getVehicle();
+        // Làm mới billing sau khi release để phản ánh trạng thái mới
+        Billing updated = billingRepository.findById(billing.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Billing not found after cancellation"));
+
+        // Nếu đã gán xe (trường hợp hiếm) thì mở lại
+        Vehicle vehicle = updated.getVehicle();
         if (vehicle != null) {
             vehicle.setStatus(VehicleStatus.AVAILABLE);
             vehicleRepository.save(vehicle);
+            updated.setVehicle(null);
         }
 
-        Billing updatedBilling = billingRepository.save(billing);
-        return convertToResponse(updatedBilling);
+        if (updated.getStatus() != BillingStatus.CANCELLED) {
+            updated.setStatus(BillingStatus.CANCELLED);
+        }
+
+        Billing saved = billingRepository.save(updated);
+        return convertToResponse(saved);
     }
     private String storeBillingAsset(Billing billing, MultipartFile file, String assetType, boolean deleteExisting) {
         if (file == null || file.isEmpty()) {

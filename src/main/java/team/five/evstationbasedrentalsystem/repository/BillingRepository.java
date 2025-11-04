@@ -156,6 +156,19 @@ public interface BillingRepository extends JpaRepository<Billing, Long> {
             @Param("stationId") Long stationId
     );
 
-
+    // ✅ Tìm các billing đã hết hạn lock hoặc payment (cho scheduled task)
+    @Query("""
+        SELECT b FROM Billing b
+        WHERE b.status = :status
+          AND (
+            (b.lockExpiredAt IS NOT NULL AND b.lockExpiredAt <= :now)
+            OR
+            (b.paymentExpiredAt IS NOT NULL AND b.paymentExpiredAt <= :now)
+          )
+    """)
+    List<Billing> findExpiredBillings(
+            @Param("status") BillingStatus status,
+            @Param("now") Instant now
+    );
 
 }

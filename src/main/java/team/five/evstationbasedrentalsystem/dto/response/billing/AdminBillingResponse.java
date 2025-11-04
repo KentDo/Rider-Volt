@@ -42,15 +42,25 @@ public class AdminBillingResponse {
 
         if (billing.getVehicle() != null) {
             this.vehicleId = billing.getVehicle().getId();
-            this.vehicleModel = billing.getVehicle().getModel().getName();
-            this.vehicleLicensePlate = billing.getVehicle().getCode(); // ✅ biển số
-            this.vehiclePhotoUrl = billing.getVehicle().getModel().getPhotoUrl(); // ✅ ảnh
-            this.pricePerDay = billing.getVehicle().getModel().getPricePerDay();
+            if (billing.getVehicle().getModel() != null) {
+                this.vehicleModel = billing.getVehicle().getModel().getName();
+                this.vehiclePhotoUrl = billing.getVehicle().getModel().getPhotoUrl();
+                this.pricePerDay = billing.getVehicle().getModel().getPricePerDay();
+            }
+            this.vehicleLicensePlate = billing.getVehicle().getCode();
         }
 
         this.rentedDay = billing.getRentedDay();
-        this.totalCost = billing.getVehicle().getModel().getPricePerDay()
-                .multiply(BigDecimal.valueOf(billing.getRentedDay()));
+        if (billing.getTotalPrice() != null) {
+            this.totalCost = BigDecimal.valueOf(billing.getTotalPrice());
+            if (this.pricePerDay == null && billing.getRentedDay() != null && billing.getRentedDay() > 0) {
+                this.pricePerDay = this.totalCost.divide(BigDecimal.valueOf(billing.getRentedDay()), java.math.RoundingMode.HALF_UP);
+            }
+        } else if (this.pricePerDay != null && billing.getRentedDay() != null) {
+            this.totalCost = this.pricePerDay.multiply(BigDecimal.valueOf(billing.getRentedDay()));
+        } else {
+            this.totalCost = BigDecimal.ZERO;
+        }
         this.bookingTime = billing.getBookingTime();
         this.plannedStartDate = billing.getPlannedStartDate();
         this.plannedEndDate = billing.getPlannedEndDate();

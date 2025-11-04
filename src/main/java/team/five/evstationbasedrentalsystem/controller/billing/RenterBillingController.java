@@ -75,6 +75,25 @@ public class RenterBillingController {
         return ResponseEntity.ok(renterBillingService.getRenterBillingDetail(userPrincipal.getId(), billingId));
     }
 
+    @GetMapping("/{id}/status")
+    @Operation(summary = "Get billing status", description = "Quick status snapshot for payment polling flows")
+    public ResponseEntity<java.util.Map<String, Object>> getBillingStatus(
+            @AuthenticationPrincipal CustomAccountPrincipal userPrincipal,
+            @PathVariable("id") Long billingId
+    ) {
+        RenterBillingResponse detail = renterBillingService.getRenterBillingDetail(userPrincipal.getId(), billingId);
+        java.util.Map<String, Object> payload = new java.util.HashMap<>();
+        payload.put("billingId", detail.getId());
+        payload.put("status", detail.getStatus());
+        payload.put("vehicleId", detail.getVehicleId());
+        payload.put("lockExpiredAt", detail.getLockExpiredAt());
+        payload.put("paymentExpiredAt", detail.getPaymentExpiredAt());
+        payload.put("currentOrderCode", detail.getCurrentOrderCode());
+        payload.put("vehicleLicensePlate", detail.getVehicleLicensePlate());
+        payload.put("vehicleModel", detail.getVehicleModel());
+        return ResponseEntity.ok(payload);
+    }
+
     @GetMapping("/history")
     @Operation(summary = "Billing history (DONE/CANCELLED)", description = "Return all bills with status DONE or CANCELLED for the authenticated renter")
     public ResponseEntity<List<RenterBillingResponse>> getHistory(

@@ -35,7 +35,6 @@ public class StaffBillingResponse {
     private BillingStatus status;
     private Double penaltyCost;
     private String note;
-    private Long lockedVehicleId;
     private Instant lockExpiredAt;
 
     public StaffBillingResponse(Billing billing) {
@@ -44,7 +43,6 @@ public class StaffBillingResponse {
         this.renterName = billing.getRenter().getName();
         this.renterEmail = billing.getRenter().getEmail();
         this.modelId = billing.getModelId();
-        this.lockedVehicleId = billing.getLockedVehicleId();
         this.lockExpiredAt = billing.getLockExpiredAt();
 
         if (billing.getVehicle() != null) {

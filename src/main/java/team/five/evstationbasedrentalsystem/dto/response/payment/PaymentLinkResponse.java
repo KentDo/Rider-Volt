@@ -46,23 +46,8 @@ public class PaymentLinkResponse {
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSSXXX", timezone = "Asia/Ho_Chi_Minh")
     private Instant expiredAt;
     
-    @Schema(description = "Information about locked vehicle", example = "Vehicle ID: 5, Code: 29A-12345")
-    private String lockedVehicleInfo;
-    
-    @Schema(description = "Locked vehicle ID if any", example = "5")
-    private Long lockedVehicleId;
-    
-    @Schema(description = "Locked vehicle code / license plate", example = "29A-12345")
-    private String lockedVehicleCode;
-    
-    @Schema(description = "Locked vehicle model name", example = "VinFast Feliz S")
-    private String lockedVehicleModel;
-    
-    @Schema(description = "Station ID of the locked vehicle", example = "3")
-    private Long lockedVehicleStationId;
-    
-    @Schema(description = "Station name of the locked vehicle", example = "EV Station - Nguyen Trai")
-    private String lockedVehicleStationName;
+    @Schema(description = "Information about reserved vehicle", example = "Vehicle ID: 5, Code: 29A-12345")
+    private String reservedVehicleInfo;
 
     /**
      * Convert PayOS CreatePaymentLinkResponse to our custom response with expiration info
@@ -84,7 +69,7 @@ public class PaymentLinkResponse {
     /**
      * Convert PayOS CreatePaymentLinkResponse with locked vehicle info
      */
-    public static PaymentLinkResponse fromPayOSResponse(CreatePaymentLinkResponse payOSResponse, Instant expiredAt, String lockedVehicleInfo) {
+    public static PaymentLinkResponse fromPayOSResponse(CreatePaymentLinkResponse payOSResponse, Instant expiredAt, String reservedVehicleInfo) {
         return PaymentLinkResponse.builder()
                 .paymentLinkId(payOSResponse.getPaymentLinkId())
                 .orderCode(payOSResponse.getOrderCode())
@@ -95,7 +80,7 @@ public class PaymentLinkResponse {
                 .qrCode(payOSResponse.getQrCode())
                 .currency(payOSResponse.getCurrency())
                 .expiredAt(expiredAt)
-                .lockedVehicleInfo(lockedVehicleInfo)
+                .reservedVehicleInfo(reservedVehicleInfo)
                 .build();
     }
 }
