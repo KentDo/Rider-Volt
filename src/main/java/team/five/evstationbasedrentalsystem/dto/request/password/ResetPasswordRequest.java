@@ -1,9 +1,9 @@
 package team.five.evstationbasedrentalsystem.dto.request.password;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-
 import lombok.Getter;
 import lombok.Setter;
 
@@ -18,4 +18,16 @@ public class ResetPasswordRequest {
     @NotBlank(message = "New password is required")
     @Size(min = 6, message = "New password must be at least 6 characters")
     private String newPassword;
+
+    @NotBlank(message = "Confirm password is required")
+    @Size(min = 6, message = "Confirm password must be at least 6 characters")
+    private String confirmPassword;
+
+    @AssertTrue(message = "Passwords do not match")
+    public boolean isPasswordMatching() {
+        if (newPassword == null || confirmPassword == null) {
+            return false;
+        }
+        return newPassword.equals(confirmPassword);
+    }
 }
