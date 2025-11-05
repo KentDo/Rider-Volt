@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.util.Assert;
+import org.springframework.util.StringUtils;
 import team.five.evstationbasedrentalsystem.config.PayOSProperties;
 import team.five.evstationbasedrentalsystem.dto.response.payment.PaymentLinkResponse;
 import team.five.evstationbasedrentalsystem.entity.Billing;
@@ -15,6 +16,8 @@ import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
 import team.five.evstationbasedrentalsystem.repository.BillingRepository;
 import team.five.evstationbasedrentalsystem.repository.VehicleRepository;
 import team.five.evstationbasedrentalsystem.service.VehicleLockService;
+import team.five.evstationbasedrentalsystem.service.payment.PaymentLinkCache;
+import team.five.evstationbasedrentalsystem.service.payment.PaymentLinkCache.CachedPaymentLink;
 import vn.payos.PayOS;
 import vn.payos.exception.PayOSException;
 import vn.payos.exception.WebhookException;
@@ -37,11 +40,12 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class PayOSPaymentService {
     private static final Logger log = LoggerFactory.getLogger(PayOSPaymentService.class);
-
+    private static final String PAYOS_WEB_BASE_URL = "https://pay.payos.vn/web/";
     private final PayOSProperties properties;
     private final BillingRepository billingRepository;
     private final VehicleLockService vehicleLockService;
     private final VehicleRepository vehicleRepository;
+    private final PaymentLinkCache paymentLinkCache;
 
     private boolean isMockMode() {
         return !properties.isEnabled() && properties.isMockEnabled();
@@ -122,6 +126,7 @@ public class PayOSPaymentService {
                     .amount(amount)
                     .description("Mock payment link for billing #" + billingId)
                     .status(PaymentLinkStatus.PENDING)
+                    .paymentLinkId("MOCK-" + orderCode)
                     .checkoutUrl("https://example.com/mock-checkout?orderCode=" + orderCode)
                     .qrCode("https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=mock-" + orderCode)
                     .currency("VND")
@@ -132,10 +137,16 @@ public class PayOSPaymentService {
             billing.setPaymentExpiredAt(expiredAt);
             billingRepository.save(billing);
 
+            String checkoutUrl = buildCheckoutUrl(mockResponse.getPaymentLinkId(), orderCode, mockResponse.getCheckoutUrl());
+            String qrCode = resolveQrCode(mockResponse.getQrCode(), orderCode);
+            paymentLinkCache.put(billingId, new CachedPaymentLink(orderCode, mockResponse.getPaymentLinkId(), checkoutUrl, qrCode, expiredAt));
+
             String vehicleInfo = reservedVehicle != null ?
                 String.format("Vehicle ID: %d, Code: %s", reservedVehicle.getId(), reservedVehicle.getCode()) : null;
 
             PaymentLinkResponse response = PaymentLinkResponse.fromPayOSResponse(mockResponse, expiredAt, vehicleInfo);
+            response.setCheckoutUrl(checkoutUrl);
+            response.setQrCode(qrCode);
             applyReservedVehicle(response, reservedVehicle);
             return response;
         }
@@ -169,7 +180,13 @@ public class PayOSPaymentService {
             String vehicleInfo = reservedVehicle != null ?
                 String.format("Vehicle ID: %d, Code: %s", reservedVehicle.getId(), reservedVehicle.getCode()) : null;
 
+            String checkoutUrl = buildCheckoutUrl(response.getPaymentLinkId(), orderCode, response.getCheckoutUrl());
+            String qrCode = resolveQrCode(response.getQrCode(), orderCode);
+            paymentLinkCache.put(billingId, new CachedPaymentLink(orderCode, response.getPaymentLinkId(), checkoutUrl, qrCode, expiredAt));
+
             PaymentLinkResponse result = PaymentLinkResponse.fromPayOSResponse(response, expiredAt, vehicleInfo);
+            result.setCheckoutUrl(checkoutUrl);
+            result.setQrCode(qrCode);
             applyReservedVehicle(result, reservedVehicle);
             return result;
         } catch (PayOSException ex) {
@@ -225,6 +242,57 @@ public class PayOSPaymentService {
             }
         }
         return null;
+    }
+
+    private CachedPaymentLink refreshPaymentLinkCache(Billing billing) {
+        if (isMockMode()) {
+            return paymentLinkCache.get(billing.getId());
+        }
+        Long orderCode = billing.getCurrentOrderCode();
+        if (orderCode == null) {
+            return null;
+        }
+        try {
+            PayOS client = getClient();
+            var paymentLink = client.paymentRequests().get(orderCode);
+            if (paymentLink == null) {
+                return null;
+            }
+            String paymentLinkId = paymentLink.getId();
+            String checkoutUrl = buildCheckoutUrl(paymentLinkId, orderCode, null);
+            CachedPaymentLink cached = new CachedPaymentLink(orderCode, paymentLinkId, checkoutUrl, null, billing.getPaymentExpiredAt());
+            paymentLinkCache.put(billing.getId(), cached);
+            return cached;
+        } catch (Exception ex) {
+            log.warn("Unable to refresh PayOS metadata for billing {}: {}", billing.getId(), ex.getMessage());
+            return paymentLinkCache.get(billing.getId());
+        }
+    }
+
+    private String buildCheckoutUrl(String paymentLinkId, Long orderCode, String fallbackUrl) {
+        if (StringUtils.hasText(paymentLinkId)) {
+            return PAYOS_WEB_BASE_URL + paymentLinkId.trim();
+        }
+        if (StringUtils.hasText(fallbackUrl)) {
+            return fallbackUrl.trim();
+        }
+        if (orderCode != null) {
+            return PAYOS_WEB_BASE_URL + orderCode;
+        }
+        return null;
+    }
+
+    private String resolveQrCode(String qrCode, Long orderCode) {
+        if (StringUtils.hasText(qrCode)) {
+            return qrCode.trim();
+        }
+        return buildLegacyQrFallback(orderCode);
+    }
+
+    private String buildLegacyQrFallback(Long orderCode) {
+        return orderCode != null
+                ? "https://img.vietqr.io/image/970415-0363046990-compact.jpg?addInfo=THANHTOAN%20" + orderCode
+                : null;
     }
 
     private void applyReservedVehicle(PaymentLinkResponse response, Vehicle reservedVehicle) {
@@ -351,16 +419,41 @@ public class PayOSPaymentService {
                 ? String.format("Vehicle ID: %d, Code: %s", reservedVehicle.getId(), reservedVehicle.getCode())
                 : null;
 
+        CachedPaymentLink cached = paymentLinkCache.get(billingId);
+        if (cached != null && cached.getExpiresAt() != null && !cached.getExpiresAt().isAfter(now)) {
+            paymentLinkCache.remove(billingId);
+            cached = null;
+        }
+        if (cached == null || cached.getOrderCode() != billing.getCurrentOrderCode()) {
+            cached = refreshPaymentLinkCache(billing);
+        }
+
+        String paymentLinkId = cached != null ? cached.getPaymentLinkId() : null;
+        String checkoutUrl = cached != null ? cached.getCheckoutUrl() : null;
+        String qrCodeUrl = cached != null ? cached.getQrCode() : null;
+
+        if (!StringUtils.hasText(checkoutUrl)) {
+            checkoutUrl = buildCheckoutUrl(paymentLinkId, billing.getCurrentOrderCode(), null);
+        }
+        if (!StringUtils.hasText(qrCodeUrl)) {
+            qrCodeUrl = resolveQrCode(null, billing.getCurrentOrderCode());
+        }
+
         // Trả về thông tin payment link hiện tại
         if (isMockMode()) {
             // Mock response cho development
             PaymentLinkResponse response = PaymentLinkResponse.builder()
+                    .paymentLinkId(paymentLinkId)
                     .orderCode(billing.getCurrentOrderCode())
                     .amount(ensureMinimumAmount(billing.getTotalPrice()))
                     .description("Current payment link for billing #" + billingId)
                     .status(vn.payos.model.v2.paymentRequests.PaymentLinkStatus.PENDING)
-                    .checkoutUrl("https://example.com/mock-checkout?orderCode=" + billing.getCurrentOrderCode())
-                    .qrCode("https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=mock-" + billing.getCurrentOrderCode())
+                    .checkoutUrl(StringUtils.hasText(checkoutUrl)
+                            ? checkoutUrl
+                            : "https://example.com/mock-checkout?orderCode=" + billing.getCurrentOrderCode())
+                    .qrCode(StringUtils.hasText(qrCodeUrl)
+                            ? qrCodeUrl
+                            : "https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=mock-" + billing.getCurrentOrderCode())
                     .currency("VND")
                     .expiredAt(billing.getPaymentExpiredAt())
                     .reservedVehicleInfo(vehicleInfo)
@@ -370,12 +463,13 @@ public class PayOSPaymentService {
         } else {
             // Production mode: tạo response từ thông tin đã lưu
             PaymentLinkResponse response = PaymentLinkResponse.builder()
+                    .paymentLinkId(paymentLinkId)
                     .orderCode(billing.getCurrentOrderCode())
                     .amount(ensureMinimumAmount(billing.getTotalPrice()))
                     .description("Thanh toán thuê xe - Billing #" + billingId)
                     .status(vn.payos.model.v2.paymentRequests.PaymentLinkStatus.PENDING)
-                    .checkoutUrl("https://pay.payos.vn/web/" + billing.getCurrentOrderCode())
-                    .qrCode("https://img.vietqr.io/image/970415-0363046990-compact.jpg?addInfo=THANHTOAN%20" + billing.getCurrentOrderCode())
+                    .checkoutUrl(checkoutUrl)
+                    .qrCode(qrCodeUrl)
                     .currency("VND")
                     .expiredAt(billing.getPaymentExpiredAt())
                     .reservedVehicleInfo(vehicleInfo)

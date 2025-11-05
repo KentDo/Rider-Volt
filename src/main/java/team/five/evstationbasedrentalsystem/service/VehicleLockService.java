@@ -12,6 +12,7 @@ import team.five.evstationbasedrentalsystem.enums.BillingStatus;
 import team.five.evstationbasedrentalsystem.enums.VehicleStatus;
 import team.five.evstationbasedrentalsystem.repository.BillingRepository;
 import team.five.evstationbasedrentalsystem.repository.VehicleRepository;
+import team.five.evstationbasedrentalsystem.service.payment.PaymentLinkCache;
 
 import java.time.Instant;
 import java.util.List;
@@ -24,6 +25,7 @@ public class VehicleLockService {
 
     private final VehicleRepository vehicleRepository;
     private final BillingRepository billingRepository;
+    private final PaymentLinkCache paymentLinkCache;
 
     /**
      * Lock xe cho billing trong khoảng thời gian nhất định
@@ -73,6 +75,7 @@ public class VehicleLockService {
             billing.setPaymentExpiredAt(null);
             billing.setCurrentOrderCode(null);
             billingRepository.save(billing);
+            paymentLinkCache.remove(billingId);
         }
     }
 
@@ -107,6 +110,7 @@ public class VehicleLockService {
                 log.info("✅ Cancelled expired billing {}", billingId);
             }
             billingRepository.save(billing);
+            paymentLinkCache.remove(billingId);
         }
     }
 
