@@ -2,6 +2,7 @@ package team.five.evstationbasedrentalsystem.service;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -25,6 +26,7 @@ import team.five.evstationbasedrentalsystem.service.VehicleLockService;
 import java.time.Instant;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class BillingService {
@@ -236,7 +238,9 @@ public class BillingService {
                 billing.setVehicle(assignedVehicle);
             }
 
-            assignedVehicle.setStatus(VehicleStatus.RENTED);
+            // ✅ Sau khi thanh toán, xe chuyển thành BOOKED (chưa pick-up)
+            // Khi check-in, xe sẽ chuyển từ BOOKED -> RENTED
+            assignedVehicle.setStatus(VehicleStatus.BOOKED);
             vehicleRepository.save(assignedVehicle);
         }
 
@@ -298,6 +302,7 @@ public class BillingService {
 
         billing.setStatus(BillingStatus.RENTING);
         Vehicle v = billing.getVehicle();
+        // ✅ Chuyển từ BOOKED -> RENTED khi customer check-in
         v.setStatus(VehicleStatus.RENTED);
         vehicleRepository.save(v);
 

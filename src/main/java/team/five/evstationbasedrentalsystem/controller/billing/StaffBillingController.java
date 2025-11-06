@@ -110,7 +110,7 @@ public class StaffBillingController {
     @PreAuthorize("hasRole('STAFF')")
     @Operation(
         summary = "Approve customer payment (manual)",
-        description = "Manually approve a customer's payment to move billing from WAITING to PAYED. Staff can only approve billings in their own station. Use this when auto webhook isn't available or for on-site payments."
+        description = "Manually approve a customer's payment to move billing from WAITING to PAYED. Staff can only approve billings in their own station. Use this when auto webhook isn't available or for on-site payments. Vehicle status will be changed to BOOKED after payment approval."
     )
     @ApiResponses(value = {
         @ApiResponse(responseCode = "200", description = "Payment approved; billing is now PAYED"),
