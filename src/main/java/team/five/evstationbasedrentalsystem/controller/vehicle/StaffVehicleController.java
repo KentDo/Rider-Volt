@@ -73,7 +73,7 @@ public class StaffVehicleController {
     @PreAuthorize("hasRole('STAFF')")
     @Operation(
         summary = "Update vehicle status",
-        description = "Update the status of a vehicle via JSON request body. Available statuses: AVAILABLE, RENTED, MAINTENANCE, RESERVED"
+        description = "Update the status of a vehicle via JSON request body. Available statuses: AVAILABLE, BOOKED, RENTED, MAINTENANCE, RESERVED"
     )
     @ApiResponses(value = {
         @ApiResponse(responseCode = "200", description = "Vehicle status updated successfully"),

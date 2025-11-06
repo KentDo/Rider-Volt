@@ -75,10 +75,10 @@ public class VehicleService {
         VehicleStatus status = vehicle.getStatus();
 
         // 🔒 Chặn các thao tác không hợp lệ tùy theo trạng thái xe
-        if (status == VehicleStatus.RENTED || status == VehicleStatus.RESERVED) {
-            // 🚫 Không cho phép đổi trạm hoặc biển số khi xe đang được thuê hoặc giữ chỗ
+        if (status == VehicleStatus.BOOKED || status == VehicleStatus.RENTED || status == VehicleStatus.RESERVED) {
+            // 🚫 Không cho phép đổi trạm hoặc biển số khi xe đang được đặt, thuê hoặc giữ chỗ
             if (request.getStationId() != null || (request.getCode() != null && !request.getCode().isBlank())) {
-                throw new IllegalStateException("Cannot update station or code while vehicle is rented or reserved.");
+                throw new IllegalStateException("Cannot update station or code while vehicle is booked, rented or reserved.");
             }
         } else if (status == VehicleStatus.MAINTENANCE) {
             // 🚫 Xe đang bảo trì: không đổi biển số
