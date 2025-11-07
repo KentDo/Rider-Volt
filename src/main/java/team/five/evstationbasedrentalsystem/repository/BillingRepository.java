@@ -61,8 +61,18 @@ public interface BillingRepository extends JpaRepository<Billing, Long> {
     @Query("SELECT COALESCE(SUM(b.penaltyCost), 0) FROM Billing b WHERE b.penaltyCost IS NOT NULL")
     BigDecimal calculateTotalPenalty();
 
-    // ✅ 9.1. Billings theo station id (cho staff)
+    // ✅ 9.1. Billings theo station id (cho staff) - bao gồm cả billing chưa gán vehicle
     List<Billing> findByVehicle_Station_Id(Long stationId);
+
+    // ✅ 9.2. Billings theo station id (cho staff) - bao gồm cả billing chưa gán vehicle (dựa vào modelId)
+    @Query("""
+        SELECT b FROM Billing b
+        LEFT JOIN b.vehicle v
+        LEFT JOIN v.station s1
+        LEFT JOIN Vehicle v2 ON v2.model.id = b.modelId AND v2.station.id = :stationId
+        WHERE s1.id = :stationId OR (b.vehicle IS NULL AND v2.id IS NOT NULL)
+        """)
+    List<Billing> findByStationIdIncludingUnassigned(@Param("stationId") Long stationId);
 
     // ✅ 10. Lịch sử billings (paged + optional filters)
     @Query("""
@@ -146,6 +156,19 @@ public interface BillingRepository extends JpaRepository<Billing, Long> {
             @Param("stationId") Long stationId
     );
 
-
+    // ✅ Tìm các billing đã hết hạn lock hoặc payment (cho scheduled task)
+    @Query("""
+        SELECT b FROM Billing b
+        WHERE b.status = :status
+          AND (
+            (b.lockExpiredAt IS NOT NULL AND b.lockExpiredAt <= :now)
+            OR
+            (b.paymentExpiredAt IS NOT NULL AND b.paymentExpiredAt <= :now)
+          )
+    """)
+    List<Billing> findExpiredBillings(
+            @Param("status") BillingStatus status,
+            @Param("now") Instant now
+    );
 
 }

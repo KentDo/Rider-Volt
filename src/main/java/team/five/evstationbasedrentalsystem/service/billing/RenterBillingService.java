@@ -12,15 +12,19 @@ import team.five.evstationbasedrentalsystem.dto.request.billing.CreateBillingReq
 import team.five.evstationbasedrentalsystem.dto.response.billing.RenterBillingResponse;
 import team.five.evstationbasedrentalsystem.entity.Account;
 import team.five.evstationbasedrentalsystem.entity.Billing;
+import team.five.evstationbasedrentalsystem.entity.Station;
 import team.five.evstationbasedrentalsystem.entity.Vehicle;
-import team.five.evstationbasedrentalsystem.enums.AccountStatus;
 import team.five.evstationbasedrentalsystem.enums.BillingStatus;
 import team.five.evstationbasedrentalsystem.enums.VehicleStatus;
 import team.five.evstationbasedrentalsystem.exception.ResourceNotFoundException;
 import team.five.evstationbasedrentalsystem.repository.AccountRepository;
 import team.five.evstationbasedrentalsystem.repository.BillingRepository;
+import team.five.evstationbasedrentalsystem.repository.StationRepository;
 import team.five.evstationbasedrentalsystem.repository.VehicleRepository;
 import team.five.evstationbasedrentalsystem.service.CloudinaryService;
+import team.five.evstationbasedrentalsystem.service.VehicleLockService;
+import team.five.evstationbasedrentalsystem.service.payment.PayOSPaymentService;
+import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -30,11 +34,15 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class RenterBillingService {
     private final BillingRepository billingRepository;
     private final AccountRepository accountRepository;
     private final VehicleRepository vehicleRepository;
+    private final StationRepository stationRepository;
     private final ObjectProvider<CloudinaryService> cloudinaryServiceProvider;
+    private final VehicleLockService vehicleLockService;
+    private final PayOSPaymentService payOSPaymentService;
 
     /**
      * Create a new billing for a vehicle
@@ -43,12 +51,13 @@ public class RenterBillingService {
      * @param request The billing request details
      * @return The created billing
      */
+    @Transactional
     public RenterBillingResponse createBilling(Long renterId, CreateBillingRequest request) {
         Account renter = accountRepository.findById(renterId)
                 .orElseThrow(() -> new ResourceNotFoundException("Renter not found"));
 
         // Business rule: INACTIVE renter cannot create a rental
-        if (renter.getStatus() == AccountStatus.INACTIVE) {
+        if ("INACTIVE".equals(renter.getStatus())) {
             throw new org.springframework.web.server.ResponseStatusException(
                     org.springframework.http.HttpStatus.FORBIDDEN,
                     "Your account is INACTIVE and cannot create a rental. Please complete verification or contact support."
@@ -61,32 +70,34 @@ public class RenterBillingService {
             throw new IllegalArgumentException("Invalid planned start/end date");
         }
 
-        // Use existing repository method that returns List and take the first element safely
-    Vehicle vehicle = vehicleRepository.findByStationIdAndModelIdAndStatus(
+        // Kiểm tra có ít nhất 1 xe available cho model và station này
+        List<Vehicle> availableVehicles = vehicleRepository.findByStationIdAndModelIdAndStatusList(
                 request.getStationId(),
                 request.getModelId(),
-                VehicleStatus.AVAILABLE.name()
-
+                new String[]{VehicleStatus.AVAILABLE.name()}
         );
-    if (vehicle == null) {
-        throw new org.springframework.web.server.ResponseStatusException(
-            org.springframework.http.HttpStatus.CONFLICT,
-            "No AVAILABLE vehicle found for the given station and model"
-        );
-    }
 
+        if (availableVehicles.isEmpty()) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.CONFLICT,
+                "No AVAILABLE vehicle found for the given station and model"
+            );
+        }
 
-
+        // Lấy model để tính giá
+        Vehicle sampleVehicle = availableVehicles.get(0);
         long rentedDays = ChronoUnit.DAYS.between(request.getPlannedStartDate(), request.getPlannedEndDate());
         if (rentedDays < 1) rentedDays = 1;
 
-        BigDecimal pricePerDay = vehicle.getModel().getPricePerDay();
+        BigDecimal pricePerDay = sampleVehicle.getModel().getPricePerDay();
         BigDecimal totalPriceDecimal = pricePerDay.multiply(BigDecimal.valueOf(rentedDays));
         Double totalPrice = totalPriceDecimal.doubleValue();
 
         Billing billing = new Billing();
         billing.setRenter(renter);
-        billing.setVehicle(vehicle);
+        billing.setModelId(request.getModelId()); // Chỉ lưu modelId, chưa gán xe chính thức
+        billing.setStationId(request.getStationId()); // Lưu stationId được yêu cầu
+        billing.setVehicle(null); // Xe sẽ được gán khi thanh toán xong
         billing.setRentedDay((int) rentedDays);
         billing.setBookingTime(Instant.now());
         billing.setPlannedStartDate(request.getPlannedStartDate());
@@ -98,7 +109,41 @@ public class RenterBillingService {
         billing.setPreImage("");
         billing.setFinalImage("");
 
-        return convertToResponse(billingRepository.save(billing));
+        Billing saved = billingRepository.save(billing);
+
+        // Khóa một xe sớm để hiển thị cho khách trong thời gian chờ thanh toán
+        try {
+            vehicleLockService.lockVehicleForBilling(
+                    request.getStationId(),
+                    request.getModelId(),
+                    saved.getId(),
+                    60 // 1 phút chờ thanh toán
+            );
+        } catch (RuntimeException ex) {
+            // Nếu không lock được xe, hủy billing để tránh đơn không hợp lệ
+            billingRepository.deleteById(saved.getId());
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.CONFLICT,
+                    "Không thể khóa xe cho đơn này: " + ex.getMessage(),
+                    ex
+            );
+        }
+
+        // ✅ Tự động tạo payment link trên PayOS sau khi tạo billing thành công
+        try {
+            payOSPaymentService.createPaymentLink(renterId, saved.getId());
+            log.info("✅ Tự động tạo payment link PayOS cho billing {}", saved.getId());
+        } catch (Exception ex) {
+            // Nếu không tạo được payment link, log lỗi nhưng không fail billing
+            // Người dùng có thể tạo payment link sau bằng endpoint riêng
+            log.error("❌ Không thể tự động tạo payment link PayOS cho billing {}: {}", saved.getId(), ex.getMessage(), ex);
+            // Không throw exception để billing vẫn được tạo, user có thể tạo payment link sau
+        }
+
+        Billing refreshed = billingRepository.findById(saved.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Billing not found after locking vehicle"));
+
+        return convertToResponse(refreshed);
 
     }
 
@@ -231,11 +276,46 @@ public class RenterBillingService {
         return convertToResponse(billingRepository.save(billing));
     }
     private RenterBillingResponse convertToResponse(Billing billing) {
-        return new RenterBillingResponse(billing);
+        billing = vehicleLockService.ensureNotExpired(billing);
+        RenterBillingResponse response = new RenterBillingResponse(billing);
+
+        if (billing.getVehicle() == null) {
+            // Nếu chưa có xe chính thức nhưng có stationId, lấy station name
+            if (billing.getStationId() != null) {
+                stationRepository.findById(billing.getStationId()).ifPresent(station -> {
+                    response.setStationId(station.getId());
+                    response.setStationName(station.getName());
+                });
+            }
+            if (billing.getModelId() != null && billing.getStationId() != null) {
+                // Hiển thị thông tin xe mẫu (chưa lock) để renter hình dung
+                String[] candidateStatuses = {
+                        VehicleStatus.LOCKED.name(),
+                        VehicleStatus.AVAILABLE.name()
+                };
+                vehicleRepository.findByStationIdAndModelIdAndStatusList(
+                        billing.getStationId(),
+                        billing.getModelId(),
+                        candidateStatuses
+                ).stream().findFirst().ifPresent(vehicle -> {
+                    response.setVehicleLicensePlate(vehicle.getCode());
+                    if (vehicle.getModel() != null) {
+                        response.setVehicleModel(vehicle.getModel().getName());
+                        response.setVehiclePhotoUrl(vehicle.getModel().getPhotoUrl());
+                    }
+                    if (vehicle.getStation() != null) {
+                        response.setStationId(vehicle.getStation().getId());
+                        response.setStationName(vehicle.getStation().getName());
+                    }
+                });
+            }
+        }
+
+        return response;
     }
     private List<RenterBillingResponse> convertToResponse(List<Billing> billings) {
         return billings.stream()
-                .map(RenterBillingResponse::new)
+                .map(this::convertToResponse)
                 .toList();
     }
 
@@ -253,16 +333,27 @@ public class RenterBillingService {
             );
         }
 
-        billing.setStatus(BillingStatus.CANCELLED);
+        // Giải phóng xe đang lock (nếu có) và cập nhật trạng thái
+        vehicleLockService.releaseLock(billing.getId());
 
-        Vehicle vehicle = billing.getVehicle();
+        // Làm mới billing sau khi release để phản ánh trạng thái mới
+        Billing updated = billingRepository.findById(billing.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Billing not found after cancellation"));
+
+        // Nếu đã gán xe (trường hợp hiếm) thì mở lại
+        Vehicle vehicle = updated.getVehicle();
         if (vehicle != null) {
             vehicle.setStatus(VehicleStatus.AVAILABLE);
             vehicleRepository.save(vehicle);
+            updated.setVehicle(null);
         }
 
-        Billing updatedBilling = billingRepository.save(billing);
-        return convertToResponse(updatedBilling);
+        if (updated.getStatus() != BillingStatus.CANCELLED) {
+            updated.setStatus(BillingStatus.CANCELLED);
+        }
+
+        Billing saved = billingRepository.save(updated);
+        return convertToResponse(saved);
     }
     private String storeBillingAsset(Billing billing, MultipartFile file, String assetType, boolean deleteExisting) {
         if (file == null || file.isEmpty()) {
