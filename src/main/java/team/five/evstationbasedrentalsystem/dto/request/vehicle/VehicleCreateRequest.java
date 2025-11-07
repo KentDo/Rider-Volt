@@ -14,10 +14,7 @@ public class VehicleCreateRequest {
     @NotNull(message = "Model ID is required")
     private Long modelId;
 
-    @PositiveOrZero(message = "Price per day must be positive or zero")
-    private BigDecimal pricePerDay;
 
-    private String photoUrl;
 
     // ✅ Thêm thuộc tính pin hiện tại
     @Min(value = 0, message = "Current pin must be between 0 and 100")
