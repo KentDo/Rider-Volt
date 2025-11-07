@@ -110,7 +110,7 @@ public class PayOSPaymentService {
 
         // Use Vietnam timezone for expiredAt
         ZonedDateTime vietnamTime = ZonedDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
-        Instant expiredAt = vietnamTime.plus(Duration.ofMinutes(1)).toInstant();
+        Instant expiredAt = vietnamTime.plus(Duration.ofMinutes(3)).toInstant();
 
         if (reservedVehicle != null) {
             if (billing.getVehicle() == null) {
