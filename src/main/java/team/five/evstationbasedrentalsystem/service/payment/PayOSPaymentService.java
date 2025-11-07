@@ -89,7 +89,7 @@ public class PayOSPaymentService {
             try {
                 // Lock xe trong 1 phút (cùng thời gian với payment expiry)
                 reservedVehicle = vehicleLockService.lockVehicleForBilling(
-                        billing.getStationId(), billing.getModelId(), billingId, 60); // 60 seconds = 1 minute
+                        billing.getStationId(), billing.getModelId(), billingId, 180); // 60 seconds = 1 minute
                 log.info("Vehicle locked for billing {}: vehicleId={}, code={}",
                         billingId, reservedVehicle.getId(), reservedVehicle.getCode());
             } catch (Exception e) {
